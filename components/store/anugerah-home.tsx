@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { motion, MotionConfig } from "motion/react";
 import {
   ArrowUpRight,
   Check,
@@ -181,14 +182,20 @@ export function AnugrahHome({
   const wordmarkChars = "anugerah digital".split("");
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <Navbar />
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen flex flex-col overflow-x-clip">
+        <Navbar />
 
       <main id="top">
         {/* HERO */}
         <section className="pb-10">
           <div className="wrap hero__head">
-            <h1 className="hero__title">
+            <motion.h1
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, ease: [0.2, 0.75, 0.15, 1] }}
+              className="hero__title"
+            >
               Produk digital untuk{" "}
               <em style={{ "--t": "var(--daun)" } as React.CSSProperties}>
                 kreator
@@ -198,9 +205,14 @@ export function AnugrahHome({
                 bisnis
               </em>
               , siap pakai.
-            </h1>
+            </motion.h1>
 
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.12 }}
+              className="mt-6 flex flex-wrap items-center justify-center gap-3"
+            >
               <a href="#koleksi" className="ad-btn ad-btn--ic">
                 <span>Lihat Katalog Produk</span>
                 <span className="ad-btn__ic" aria-hidden="true">
@@ -210,7 +222,7 @@ export function AnugrahHome({
               <Link href="/akses" className="ad-btn ad-btn--line">
                 Cek Akses Pesanan
               </Link>
-            </div>
+            </motion.div>
 
             {/* 5-Column Collage (tampil rapi di HP, Tablet, dan PC tanpa menghilangkan item) */}
             <div className="collage">
@@ -647,7 +659,7 @@ export function AnugrahHome({
                   </div>
                 ) : (
                   <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-                    {filteredProducts.map((p) => {
+                    {filteredProducts.map((p, idx) => {
                       const inCart = cartItems.some((c) => c.id === p.id);
                       const finalPrice = p.discountPrice ?? p.price;
                       const hasDiscount =
@@ -655,8 +667,15 @@ export function AnugrahHome({
                       const tone = TONE_MAP[p.category.slug] || "var(--kuning)";
 
                       return (
-                        <li
+                        <motion.li
                           key={p.id}
+                          initial={{ opacity: 0, y: 18 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          viewport={{ once: true, amount: 0.15 }}
+                          transition={{
+                            duration: 0.35,
+                            delay: Math.min(idx * 0.05, 0.25),
+                          }}
                           className="pcard"
                           style={{ "--t": tone } as React.CSSProperties}
                         >
@@ -741,7 +760,7 @@ export function AnugrahHome({
                               </button>
                             </div>
                           </div>
-                        </li>
+                        </motion.li>
                       );
                     })}
                   </ul>
@@ -1106,6 +1125,7 @@ export function AnugrahHome({
           </div>
         </div>
       </footer>
-    </div>
+      </div>
+    </MotionConfig>
   );
 }

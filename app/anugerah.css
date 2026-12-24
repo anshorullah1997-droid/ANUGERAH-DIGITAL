@@ -75,6 +75,8 @@ html {
   -webkit-text-size-adjust: 100%;
   scroll-padding-top: var(--hdr);
   scrollbar-gutter: stable;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 body {
@@ -84,6 +86,7 @@ body {
   font: 400 17px/1.55 var(--text);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+  max-width: 100%;
 }
 
 h1,
@@ -295,10 +298,16 @@ h4 {
 }
 
 .nav {
-  display: flex;
+  display: none;
   gap: clamp(14px, 2vw, 28px);
   font-size: 15px;
   font-weight: 500;
+}
+
+@media (min-width: 1024px) {
+  .nav {
+    display: flex;
+  }
 }
 
 .nav a {
@@ -371,6 +380,26 @@ h4 {
   border-radius: clamp(14px, 1.5vw, 22px);
   background: var(--t, var(--soft));
   transition: transform 0.4s var(--ease-out);
+  animation: ad-floaty 3.8s ease-in-out infinite alternate;
+}
+
+.look:nth-child(2n) {
+  animation-delay: -1.4s;
+  animation-duration: 4.3s;
+}
+
+.look:nth-child(3n) {
+  animation-delay: -2.6s;
+  animation-duration: 3.5s;
+}
+
+@keyframes ad-floaty {
+  from {
+    transform: translateY(-4px);
+  }
+  to {
+    transform: translateY(4px);
+  }
 }
 
 @media (hover: hover) {
