@@ -537,45 +537,51 @@ h4 {
   --t: var(--pink);
 }
 
-/* Sticky folders */
+/* Sticky folders — aktif di semua perangkat (HP, Tablet, Desktop) */
 .folder {
   position: sticky;
-  top: calc(var(--hdr) + 12px + var(--i, 0) * 44px);
+  top: calc(var(--hdr) + 10px + var(--i, 0) * 40px);
   --on: #1c1a14;
 }
 
 .folder__tab {
   position: relative;
-  left: 16px;
+  left: calc(14px + var(--i, 0) * 18px);
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  max-width: calc(100% - 32px);
-  height: 42px;
+  max-width: calc(100% - 28px);
+  height: 40px;
   padding: 0 18px;
   border-radius: 14px 14px 0 0;
   background: var(--t);
   color: var(--on);
   font-family: var(--display);
-  font-size: clamp(15px, 1.5vw, 17px);
+  font-size: clamp(14px, 1.5vw, 17px);
   font-weight: 700;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+}
+
+@media (min-width: 861px) {
+  .folder__tab {
+    left: calc(24px + var(--i, 0) * 44px);
+    height: 44px;
+    padding: 0 22px;
+  }
 }
 
 .folder__body {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: clamp(20px, 3vw, 44px);
-  padding: clamp(18px, 2.2vw, 30px);
+  gap: clamp(14px, 3vw, 44px);
+  padding: clamp(16px, 2.2vw, 30px);
   border-radius: clamp(18px, 2vw, 28px);
   background: var(--t);
   color: var(--on);
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.12);
 }
 
 @media (max-width: 860px) {
-  .folder {
-    position: relative;
-    top: auto;
-  }
   .folder__body {
     grid-template-columns: minmax(0, 1fr);
   }

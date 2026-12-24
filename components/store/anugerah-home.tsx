@@ -447,7 +447,7 @@ export function AnugrahHome({
                   i: 1,
                   title: "Template Canva",
                   lead: "Tinggal duplikasi link, ganti teks & warna brand, langsung siap posting.",
-                  img: "https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&w=800&q=75",
+                  img: "https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=800&q=75",
                   items: [
                     ["Akun", "Canva Free / Pro", "100% edit"],
                     ["Pengiriman", "Link Duplikasi", "Instan"],
@@ -499,7 +499,7 @@ export function AnugrahHome({
                         ))}
                       </ul>
                     </div>
-                    <div className="relative min-h-[220px] overflow-hidden rounded-[16px]">
+                    <div className="relative h-44 sm:h-auto sm:min-h-[220px] overflow-hidden rounded-[16px]">
                       <img
                         src={f.img}
                         alt={f.title}
