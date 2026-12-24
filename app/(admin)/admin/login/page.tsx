@@ -73,9 +73,10 @@ export default function AdminLoginPage() {
               id="email"
               type="email"
               required
+              autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@tokodigital.id"
+              placeholder="Masukkan email admin"
               className="w-full rounded-[8px] border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm font-medium"
             />
           </div>

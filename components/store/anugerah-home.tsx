@@ -93,7 +93,15 @@ export function AnugrahHome({
   products: StoreProduct[];
   setting?: {
     brandName: string;
+    heroTitle: string;
     heroSubtitle: string;
+    heroImagesJson: string;
+    aboutTag: string;
+    aboutText: string;
+    aboutImageUrl: string;
+    systemTitle: string;
+    systemSubtitle: string;
+    footerText: string;
     contactEmail: string;
   };
 }) {
@@ -179,7 +187,52 @@ export function AnugrahHome({
     }
   };
 
-  const wordmarkChars = "anugerah digital".split("");
+  const wordmarkChars = (setting?.brandName || "anugerah digital")
+    .toLowerCase()
+    .split("");
+
+  const heroCards = useMemo(() => {
+    const defaults = [
+      {
+        label: "E-Book PDF",
+        sub: "",
+        imageUrl:
+          "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=480&q=75",
+      },
+      {
+        label: "Template Canva",
+        sub: "Siap edit 5 menit",
+        imageUrl:
+          "https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=480&q=75",
+      },
+      {
+        label: "Google Sheets",
+        sub: "",
+        imageUrl:
+          "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=520&q=75",
+      },
+      {
+        label: "Video Workshop",
+        sub: "Akses Drive permanen",
+        imageUrl:
+          "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=480&q=75",
+      },
+      {
+        label: "Aset Bisnis",
+        sub: "",
+        imageUrl:
+          "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=480&q=75",
+      },
+    ];
+    if (!setting?.heroImagesJson) return defaults;
+    try {
+      const parsed = JSON.parse(setting.heroImagesJson);
+      if (Array.isArray(parsed) && parsed.length === 5) return parsed;
+    } catch {
+      // gunakan default
+    }
+    return defaults;
+  }, [setting?.heroImagesJson]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -196,16 +249,25 @@ export function AnugrahHome({
               transition={{ duration: 0.55, ease: [0.2, 0.75, 0.15, 1] }}
               className="hero__title"
             >
-              Produk digital untuk{" "}
-              <em style={{ "--t": "var(--daun)" } as React.CSSProperties}>
-                kreator
-              </em>{" "}
-              &amp;{" "}
-              <em style={{ "--t": "var(--kuning)" } as React.CSSProperties}>
-                bisnis
-              </em>
-              , siap pakai.
+              {setting?.heroTitle || (
+                <>
+                  Produk digital untuk{" "}
+                  <em style={{ "--t": "var(--daun)" } as React.CSSProperties}>
+                    kreator
+                  </em>{" "}
+                  &amp;{" "}
+                  <em style={{ "--t": "var(--kuning)" } as React.CSSProperties}>
+                    bisnis
+                  </em>
+                  , siap pakai.
+                </>
+              )}
             </motion.h1>
+            {setting?.heroSubtitle && (
+              <p className="mx-auto mt-4 max-w-2xl text-center text-sm sm:text-base text-[var(--muted)]">
+                {setting.heroSubtitle}
+              </p>
+            )}
 
             <motion.div
               initial={{ opacity: 0, y: 14 }}
@@ -226,71 +288,37 @@ export function AnugrahHome({
 
             {/* 5-Column Collage (tampil rapi di HP, Tablet, dan PC tanpa menghilangkan item) */}
             <div className="collage">
-              <figure
-                className="look look--plate"
-                style={{ "--t": "var(--langit)" } as React.CSSProperties}
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=480&q=75"
-                  alt="E-Book & Panduan"
-                  className="aspect-[4/4] sm:aspect-[3/4] w-full object-cover"
-                />
-                <figcaption className="look__chip">E-Book PDF</figcaption>
-              </figure>
-
-              <figure
-                className="look look--plate"
-                style={{ "--t": "var(--pink)" } as React.CSSProperties}
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&w=480&q=75"
-                  alt="Template Canva"
-                  className="aspect-[4/4] w-full object-cover"
-                />
-                <figcaption className="look__cap">
-                  Template Canva
-                  <small>Siap edit 5 menit</small>
-                </figcaption>
-              </figure>
-
-              <figure
-                className="look"
-                style={{ "--t": "var(--daun)" } as React.CSSProperties}
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=520&q=75"
-                  alt="Google Sheets & Dashboard"
-                  className="aspect-[4/4] sm:aspect-[3/4] w-full object-cover"
-                />
-                <figcaption className="look__chip">Google Sheets</figcaption>
-              </figure>
-
-              <figure
-                className="look look--plate"
-                style={{ "--t": "var(--tomat)" } as React.CSSProperties}
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=480&q=75"
-                  alt="Workshop Video"
-                  className="aspect-[4/4] w-full object-cover"
-                />
-                <figcaption className="look__cap">
-                  Video Workshop
-                  <small>Akses Drive permanen</small>
-                </figcaption>
-              </figure>
-
-              <figure
-                className="look look--plate"
-                style={{ "--t": "var(--ungu)" } as React.CSSProperties}
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=480&q=75"
-                  alt="Aset Bisnis Digital"
-                  className="aspect-[3/4] w-full object-cover"
-                />
-                <figcaption className="look__chip">Aset Bisnis</figcaption>
-              </figure>
+              {heroCards.map((card, i) => {
+                const tones = [
+                  "var(--langit)",
+                  "var(--pink)",
+                  "var(--daun)",
+                  "var(--tomat)",
+                  "var(--ungu)",
+                ];
+                const isCap = i === 1 || i === 3;
+                return (
+                  <figure
+                    key={i}
+                    className={`look ${i !== 2 ? "look--plate" : ""}`}
+                    style={{ "--t": tones[i % tones.length] } as React.CSSProperties}
+                  >
+                    <img
+                      src={card.imageUrl}
+                      alt={card.label}
+                      className="aspect-[4/4] sm:aspect-[3/4] w-full object-cover"
+                    />
+                    {isCap ? (
+                      <figcaption className="look__cap">
+                        {card.label}
+                        {card.sub && <small>{card.sub}</small>}
+                      </figcaption>
+                    ) : (
+                      <figcaption className="look__chip">{card.label}</figcaption>
+                    )}
+                  </figure>
+                );
+              })}
             </div>
           </div>
 
@@ -330,13 +358,16 @@ export function AnugrahHome({
           <div className="wrap grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
             <figure className="lg:col-span-4 relative overflow-hidden rounded-[var(--r)] bg-[var(--soft)] aspect-[4/5]">
               <img
-                src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=75"
-                alt="Tim Anugerah Digital"
+                src={
+                  setting?.aboutImageUrl ||
+                  "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=75"
+                }
+                alt={setting?.brandName || "Tim Anugerah Digital"}
                 className="h-full w-full object-cover"
                 loading="lazy"
               />
               <figcaption className="absolute bottom-3 left-3 rounded-[14px] bg-[var(--surface)] px-3.5 py-2 text-sm font-bold shadow">
-                Anugerah Digital
+                {setting?.brandName || "Anugerah Digital"}
                 <span className="block text-xs font-normal text-[var(--muted)]">
                   Studio Produk Digital Kreatif
                 </span>
@@ -348,16 +379,14 @@ export function AnugrahHome({
                 className="tag"
                 style={{ "--t": "var(--daun)" } as React.CSSProperties}
               >
-                Tentang Anugerah Digital
+                {setting?.aboutTag || "Tentang Anugerah Digital"}
               </span>
               <p
                 className="text-2xl sm:text-4xl font-bold leading-tight tracking-tight"
                 style={{ fontFamily: "var(--display)" }}
               >
-                Kami merancang aset digital yang langsung bisa dipakai kerja dan
-                jualan—dari template desain, spreadsheet keuangan, hingga{" "}
-                <span className="mark">panduan praktis tanpa basa-basi</span>.
-                Semua tersusun rapi di satu toko, bukan tercecer di banyak link.
+                {setting?.aboutText ||
+                  "Kami merancang aset digital yang langsung bisa dipakai kerja dan jualan—dari template desain, spreadsheet keuangan, hingga panduan praktis tanpa basa-basi. Semua tersusun rapi di satu toko, bukan tercecer di banyak link."}
               </p>
 
               <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
@@ -781,12 +810,12 @@ export function AnugrahHome({
                 Sistem Anugerah Digital
               </span>
               <h2 className="text-4xl sm:text-6xl font-extrabold leading-none tracking-tight">
-                Sekali bayar, akses aman
+                {setting?.systemTitle || "Sekali bayar, akses aman"}
                 <span className="inline-block h-3 w-3 rounded-full bg-[var(--kuning)] ml-1" />
               </h2>
               <p className="text-base sm:text-xl text-[var(--panel-muted)]">
-                Gudang file tetap aman di Google Drive, sementara website ini
-                bertindak sebagai etalase, kasir, dan kurir otomatisnya.
+                {setting?.systemSubtitle ||
+                  "Gudang file tetap aman di Google Drive, sementara website ini bertindak sebagai etalase, kasir, dan kurir otomatisnya."}
               </p>
             </div>
 
@@ -1035,7 +1064,7 @@ export function AnugrahHome({
                 className="text-3xl sm:text-4xl font-extrabold leading-tight"
                 style={{ fontFamily: "var(--display)" }}
               >
-                Aset digital rapi, siap pakai setiap hari.
+                {setting?.footerText || "Aset digital rapi, siap pakai setiap hari."}
               </p>
               <a href="#koleksi" className="ad-btn ad-btn--light ad-btn--ic">
                 <span>Jelajahi Katalog</span>

@@ -16,10 +16,12 @@ import {
   ShoppingCart,
   Store,
   Trash2,
+  Upload,
   XCircle,
 } from "lucide-react";
 import { useCart } from "@/components/providers";
 import { formatRupiah, formatTanggal } from "@/lib/format";
+import { compressImageToDataUrl } from "@/lib/image-upload";
 
 interface AdminOrder {
   id: string;
@@ -73,12 +75,54 @@ interface ContactMsg {
 
 interface SiteSetting {
   brandName: string;
+  heroTitle: string;
   heroSubtitle: string;
+  heroImagesJson: string;
+  aboutTag: string;
+  aboutText: string;
+  aboutImageUrl: string;
+  systemTitle: string;
+  systemSubtitle: string;
+  footerText: string;
   paymentBankInfo: string;
   qrisImageUrl: string;
   whatsappAdmin: string;
   contactEmail: string;
 }
+
+interface HeroCardSetting {
+  label: string;
+  sub: string;
+  imageUrl: string;
+}
+
+const DEFAULT_HERO_CARDS: HeroCardSetting[] = [
+  {
+    label: "E-Book PDF",
+    sub: "",
+    imageUrl: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=480&q=75",
+  },
+  {
+    label: "Template Canva",
+    sub: "Siap edit 5 menit",
+    imageUrl: "https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=480&q=75",
+  },
+  {
+    label: "Google Sheets",
+    sub: "",
+    imageUrl: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=520&q=75",
+  },
+  {
+    label: "Video Workshop",
+    sub: "Akses Drive permanen",
+    imageUrl: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=480&q=75",
+  },
+  {
+    label: "Aset Bisnis",
+    sub: "",
+    imageUrl: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=480&q=75",
+  },
+];
 
 const EMPTY_PRODUCT_FORM = {
   categoryId: "",
@@ -114,12 +158,21 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
   const [messages, setMessages] = useState<ContactMsg[]>([]);
   const [settings, setSettings] = useState<SiteSetting>({
     brandName: "Anugerah Digital",
+    heroTitle: "Produk digital untuk kreator & bisnis, siap pakai.",
     heroSubtitle: "",
+    heroImagesJson: "",
+    aboutTag: "Tentang Anugerah Digital",
+    aboutText: "",
+    aboutImageUrl: "",
+    systemTitle: "Sekali bayar, akses aman",
+    systemSubtitle: "",
+    footerText: "Aset digital rapi, siap pakai setiap hari.",
     paymentBankInfo: "",
     qrisImageUrl: "",
     whatsappAdmin: "",
     contactEmail: "",
   });
+  const [heroCards, setHeroCards] = useState<HeroCardSetting[]>(DEFAULT_HERO_CARDS);
   const [loading, setLoading] = useState(true);
 
   // Product Add/Edit State
@@ -178,7 +231,19 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
       setProducts(prodJson.products || []);
       setCategories(catJson.categories || prodJson.categories || []);
       setMessages(msgJson.messages || []);
-      if (setJson.setting) setSettings(setJson.setting);
+      if (setJson.setting) {
+        setSettings(setJson.setting);
+        if (setJson.setting.heroImagesJson) {
+          try {
+            const parsed = JSON.parse(setJson.setting.heroImagesJson);
+            if (Array.isArray(parsed) && parsed.length === 5) {
+              setHeroCards(parsed);
+            }
+          } catch {
+            // abaikan
+          }
+        }
+      }
 
       if ((prodJson.categories || [])[0]?.id) {
         setForm((prev) =>
@@ -355,15 +420,35 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
     const res = await fetch("/api/admin/settings", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(settings),
+      body: JSON.stringify({
+        ...settings,
+        heroImagesJson: JSON.stringify(heroCards),
+      }),
     });
     const json = await res.json();
     if (!res.ok) {
       showToast(json.error || "Gagal menyimpan pengaturan", "error");
       return;
     }
-    showToast("Pengaturan toko berhasil disimpan!");
+    showToast("Pengaturan toko & tampilan berhasil disimpan!");
     loadAll();
+  };
+
+  const handleUploadImage = async (
+    file: File | undefined,
+    onDone: (dataUrl: string) => void
+  ) => {
+    if (!file) return;
+    try {
+      const dataUrl = await compressImageToDataUrl(file, 850, 0.8);
+      onDone(dataUrl);
+      showToast("Gambar berhasil dimuat!");
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Gagal memproses gambar",
+        "error"
+      );
+    }
   };
 
   const handleLogout = async () => {
@@ -766,19 +851,44 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold mb-1">
-                    URL Gambar Cover
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold">
+                    Gambar Cover Produk (Upload dari HP/PC atau tempel URL)
                   </label>
-                  <input
-                    type="url"
-                    required
-                    value={form.coverUrl}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, coverUrl: e.target.value }))
-                    }
-                    className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                  />
+                  <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                    {form.coverUrl && (
+                      <img
+                        src={form.coverUrl}
+                        alt="Preview cover"
+                        className="h-16 w-24 rounded-[10px] border border-[var(--border)] object-cover shrink-0"
+                      />
+                    )}
+                    <div className="flex-1 w-full space-y-2">
+                      <label className="neo-btn inline-flex cursor-pointer items-center gap-1.5 bg-[var(--langit)] px-3 py-1.5 text-xs font-bold text-[#111111]">
+                        <Upload className="h-3.5 w-3.5" />
+                        Upload Gambar dari Perangkat
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) =>
+                            handleUploadImage(e.target.files?.[0], (url) =>
+                              setForm((f) => ({ ...f, coverUrl: url }))
+                            )
+                          }
+                        />
+                      </label>
+                      <input
+                        required
+                        value={form.coverUrl}
+                        onChange={(e) =>
+                          setForm((f) => ({ ...f, coverUrl: e.target.value }))
+                        }
+                        placeholder="Atau tempel URL gambar https://..."
+                        className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 <div>
@@ -1237,95 +1347,295 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
           <section>
             <form
               onSubmit={handleSaveSettings}
-              className="neo-box p-6 space-y-4 max-w-2xl"
+              className="neo-box p-5 sm:p-6 space-y-6 max-w-4xl"
             >
-              <h2 className="text-lg font-bold">
-                Pengaturan Toko &amp; Pembayaran
-              </h2>
               <div>
-                <label className="block text-xs font-bold mb-1">
-                  Nama Brand Toko
-                </label>
-                <input
-                  required
-                  value={settings.brandName}
-                  onChange={(e) =>
-                    setSettings((s) => ({ ...s, brandName: e.target.value }))
-                  }
-                  className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                />
+                <h2 className="text-lg font-bold">
+                  Pengaturan Toko, Teks Website &amp; Gambar
+                </h2>
+                <p className="text-xs text-[var(--ink-muted)]">
+                  Semua perubahan di sini langsung mengubah teks, gambar, dan info rekening di halaman depan toko.
+                </p>
               </div>
-              <div>
-                <label className="block text-xs font-bold mb-1">
-                  Subjudul Halaman Utama
-                </label>
-                <textarea
-                  rows={2}
-                  required
-                  value={settings.heroSubtitle}
-                  onChange={(e) =>
-                    setSettings((s) => ({ ...s, heroSubtitle: e.target.value }))
-                  }
-                  className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold mb-1">
-                  Informasi Rekening / Cara Bayar (Tampil di Portal Pembeli)
-                </label>
-                <textarea
-                  rows={2}
-                  required
-                  value={settings.paymentBankInfo}
-                  onChange={(e) =>
-                    setSettings((s) => ({
-                      ...s,
-                      paymentBankInfo: e.target.value,
-                    }))
-                  }
-                  className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+              {/* Bagian 1: Identitas & Hero */}
+              <div className="space-y-4 border-t border-[var(--border)] pt-4">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                  1. Identitas &amp; Bagian Atas (Hero)
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold mb-1">
+                      Nama Brand Toko
+                    </label>
+                    <input
+                      required
+                      value={settings.brandName}
+                      onChange={(e) =>
+                        setSettings((s) => ({ ...s, brandName: e.target.value }))
+                      }
+                      className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">
+                      Teks Footer (Slogan Bawah)
+                    </label>
+                    <input
+                      required
+                      value={settings.footerText}
+                      onChange={(e) =>
+                        setSettings((s) => ({ ...s, footerText: e.target.value }))
+                      }
+                      className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-xs font-bold mb-1">
-                    Nomor WhatsApp Admin
+                    Judul Besar Hero
                   </label>
                   <input
                     required
-                    value={settings.whatsappAdmin}
+                    value={settings.heroTitle}
+                    onChange={(e) =>
+                      setSettings((s) => ({ ...s, heroTitle: e.target.value }))
+                    }
+                    className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold mb-1">
+                    Subjudul Hero
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
+                    value={settings.heroSubtitle}
+                    onChange={(e) =>
+                      setSettings((s) => ({ ...s, heroSubtitle: e.target.value }))
+                    }
+                    className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                  />
+                </div>
+
+                {/* 5 Kartu Gambar Kolase Hero */}
+                <div className="space-y-2">
+                  <p className="text-xs font-bold">
+                    5 Kartu Gambar Kolase di Halaman Utama
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {heroCards.map((card, i) => (
+                      <div
+                        key={i}
+                        className="neo-box-sm p-3 space-y-2"
+                      >
+                        <div className="flex items-center gap-2">
+                          <img
+                            src={card.imageUrl}
+                            alt={card.label}
+                            className="h-12 w-12 rounded-[8px] object-cover border border-[var(--border)] shrink-0"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <input
+                              value={card.label}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setHeroCards((prev) =>
+                                  prev.map((c, idx) =>
+                                    idx === i ? { ...c, label: val } : c
+                                  )
+                                );
+                              }}
+                              placeholder="Label kartu"
+                              className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-bold"
+                            />
+                          </div>
+                        </div>
+                        <label className="neo-btn inline-flex cursor-pointer items-center gap-1 bg-[var(--surface-2)] px-2.5 py-1 text-[11px] font-bold">
+                          <Upload className="h-3 w-3" />
+                          Ganti Gambar #{i + 1}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) =>
+                              handleUploadImage(e.target.files?.[0], (url) =>
+                                setHeroCards((prev) =>
+                                  prev.map((c, idx) =>
+                                    idx === i ? { ...c, imageUrl: url } : c
+                                  )
+                                )
+                              )
+                            }
+                          />
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Bagian 2: Tentang Kami & Sistem */}
+              <div className="space-y-4 border-t border-[var(--border)] pt-4">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                  2. Bagian Tentang Kami &amp; Sistem Akses
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold mb-1">
+                      Tag Tentang Kami
+                    </label>
+                    <input
+                      value={settings.aboutTag}
+                      onChange={(e) =>
+                        setSettings((s) => ({ ...s, aboutTag: e.target.value }))
+                      }
+                      className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">
+                      Gambar Bagian Tentang Kami
+                    </label>
+                    <div className="flex items-center gap-2">
+                      {settings.aboutImageUrl && (
+                        <img
+                          src={settings.aboutImageUrl}
+                          alt="Preview tentang"
+                          className="h-10 w-10 rounded-[8px] object-cover border border-[var(--border)]"
+                        />
+                      )}
+                      <label className="neo-btn inline-flex cursor-pointer items-center gap-1 bg-[var(--langit)] px-3 py-1.5 text-xs font-bold text-[#111111]">
+                        <Upload className="h-3.5 w-3.5" />
+                        Upload Foto
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) =>
+                            handleUploadImage(e.target.files?.[0], (url) =>
+                              setSettings((s) => ({ ...s, aboutImageUrl: url }))
+                            )
+                          }
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold mb-1">
+                    Paragraf Tentang Kami
+                  </label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={settings.aboutText}
+                    onChange={(e) =>
+                      setSettings((s) => ({ ...s, aboutText: e.target.value }))
+                    }
+                    className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold mb-1">
+                      Judul Panel Hijau (Sistem)
+                    </label>
+                    <input
+                      value={settings.systemTitle}
+                      onChange={(e) =>
+                        setSettings((s) => ({ ...s, systemTitle: e.target.value }))
+                      }
+                      className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">
+                      Subjudul Panel Hijau
+                    </label>
+                    <input
+                      value={settings.systemSubtitle}
+                      onChange={(e) =>
+                        setSettings((s) => ({
+                          ...s,
+                          systemSubtitle: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Bagian 3: Pembayaran & Kontak */}
+              <div className="space-y-4 border-t border-[var(--border)] pt-4">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                  3. Pembayaran &amp; Kontak
+                </h3>
+                <div>
+                  <label className="block text-xs font-bold mb-1">
+                    Informasi Rekening / Cara Bayar (Tampil di Portal Pembeli)
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
+                    value={settings.paymentBankInfo}
                     onChange={(e) =>
                       setSettings((s) => ({
                         ...s,
-                        whatsappAdmin: e.target.value,
+                        paymentBankInfo: e.target.value,
                       }))
                     }
                     className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-bold mb-1">
-                    Email Kontak Toko
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={settings.contactEmail}
-                    onChange={(e) =>
-                      setSettings((s) => ({
-                        ...s,
-                        contactEmail: e.target.value,
-                      }))
-                    }
-                    className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold mb-1">
+                      Nomor WhatsApp Admin
+                    </label>
+                    <input
+                      required
+                      value={settings.whatsappAdmin}
+                      onChange={(e) =>
+                        setSettings((s) => ({
+                          ...s,
+                          whatsappAdmin: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">
+                      Email Kontak Toko
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={settings.contactEmail}
+                      onChange={(e) =>
+                        setSettings((s) => ({
+                          ...s,
+                          contactEmail: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                    />
+                  </div>
                 </div>
               </div>
+
               <button
                 type="submit"
-                className="neo-btn bg-[var(--kuning)] px-5 py-2.5 text-sm font-bold text-[#111111]"
+                className="neo-btn bg-[var(--kuning)] px-6 py-3 text-sm font-bold text-[#111111]"
               >
-                Simpan Pengaturan Toko
+                Simpan Semua Pengaturan
               </button>
             </form>
           </section>

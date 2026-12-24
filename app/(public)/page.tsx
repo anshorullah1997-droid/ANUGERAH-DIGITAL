@@ -38,7 +38,15 @@ export default async function HomePage() {
         setting
           ? {
               brandName: setting.brandName,
+              heroTitle: setting.heroTitle,
               heroSubtitle: setting.heroSubtitle,
+              heroImagesJson: setting.heroImagesJson,
+              aboutTag: setting.aboutTag,
+              aboutText: setting.aboutText,
+              aboutImageUrl: setting.aboutImageUrl,
+              systemTitle: setting.systemTitle,
+              systemSubtitle: setting.systemSubtitle,
+              footerText: setting.footerText,
               contactEmail: setting.contactEmail,
             }
           : undefined

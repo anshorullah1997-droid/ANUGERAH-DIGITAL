@@ -47,7 +47,7 @@ export const adminProductSchema = z.object({
     .nullable()
     .optional(),
   fileType: z.string().trim().min(1, "Tipe file wajib diisi").max(30),
-  coverUrl: z.string().trim().url("URL gambar cover tidak valid"),
+  coverUrl: z.string().trim().min(5, "Gambar cover wajib diisi"),
   deliveryType: z.enum(["gdrive", "storage", "external"]).default("gdrive"),
   secretFileUrl: z.string().trim().url("URL file Google Drive / produk tidak valid"),
   isActive: z.boolean().default(true),
@@ -66,9 +66,17 @@ export const contactMessageSchema = z.object({
 
 export const siteSettingSchema = z.object({
   brandName: z.string().trim().min(2, "Nama brand minimal 2 karakter").max(80),
-  heroSubtitle: z.string().trim().min(10, "Subjudul minimal 10 karakter").max(400),
+  heroTitle: z.string().trim().min(5, "Judul utama minimal 5 karakter").max(200),
+  heroSubtitle: z.string().trim().min(5, "Subjudul minimal 5 karakter").max(400),
+  heroImagesJson: z.string().trim().max(150000).optional().default(""),
+  aboutTag: z.string().trim().min(2).max(80).optional().default("Tentang Kami"),
+  aboutText: z.string().trim().min(10, "Teks tentang kami minimal 10 karakter").max(1000),
+  aboutImageUrl: z.string().trim().min(5, "Gambar tentang kami wajib diisi"),
+  systemTitle: z.string().trim().min(3).max(150).optional().default("Sekali bayar, akses aman"),
+  systemSubtitle: z.string().trim().min(5).max(400).optional().default(""),
+  footerText: z.string().trim().min(3).max(200).optional().default("Aset digital rapi, siap pakai setiap hari."),
   paymentBankInfo: z.string().trim().min(5, "Info rekening wajib diisi").max(400),
-  qrisImageUrl: z.string().trim().max(500).optional().default(""),
+  qrisImageUrl: z.string().trim().max(150000).optional().default(""),
   whatsappAdmin: z.string().trim().min(8, "Nomor WhatsApp admin wajib diisi").max(25),
   contactEmail: z.string().trim().email("Email kontak tidak valid").max(150),
 });
