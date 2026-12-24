@@ -30,9 +30,9 @@ export function Navbar() {
             <Link href="/akses">Cek Pesanan</Link>
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div
-              className="flex gap-0.5 rounded-full p-1"
+              className="flex gap-0.5 rounded-full p-0.5 sm:p-1"
               style={{ boxShadow: "inset 0 0 0 1.5px var(--line)" }}
               role="group"
               aria-label="Mode tampilan"
@@ -42,35 +42,37 @@ export function Navbar() {
                 onClick={() => setTheme("light")}
                 aria-pressed={theme !== "dark"}
                 title="Mode terang"
-                className={`grid h-8 w-8 place-items-center rounded-full transition ${
+                className={`grid h-7 w-7 sm:h-8 sm:w-8 place-items-center rounded-full transition ${
                   theme !== "dark"
                     ? "bg-[var(--ink)] text-[var(--bg)]"
                     : "hover:bg-[var(--kuning)] hover:text-[#1c1a14]"
                 }`}
               >
-                <Sun className="h-4 w-4" />
+                <Sun className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </button>
               <button
                 type="button"
                 onClick={() => setTheme("dark")}
                 aria-pressed={theme === "dark"}
                 title="Mode gelap"
-                className={`grid h-8 w-8 place-items-center rounded-full transition ${
+                className={`grid h-7 w-7 sm:h-8 sm:w-8 place-items-center rounded-full transition ${
                   theme === "dark"
                     ? "bg-[var(--ink)] text-[var(--bg)]"
                     : "hover:bg-[var(--kuning)] hover:text-[#1c1a14]"
                 }`}
               >
-                <Moon className="h-4 w-4" />
+                <Moon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </button>
             </div>
 
             <button
               type="button"
               onClick={() => setIsCartOpen(true)}
+              aria-label={`Keranjang belanja, ${items.length} item`}
               className="ad-btn ad-btn--sm ad-btn--ic"
             >
-              <span>Keranjang ({items.length})</span>
+              <span className="hidden sm:inline">Keranjang ({items.length})</span>
+              <span className="sm:hidden">{items.length}</span>
               <span className="ad-btn__ic" aria-hidden="true">
                 <ShoppingBag className="h-3.5 w-3.5" />
               </span>
@@ -80,7 +82,7 @@ export function Navbar() {
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
               aria-label="Buka menu"
-              className="grid h-10 w-10 place-items-center rounded-full border border-[var(--line)] lg:hidden"
+              className="grid h-9 w-9 sm:h-10 sm:w-10 place-items-center rounded-full border border-[var(--line)] lg:hidden"
             >
               {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>

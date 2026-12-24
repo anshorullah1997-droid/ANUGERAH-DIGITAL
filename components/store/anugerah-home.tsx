@@ -212,7 +212,7 @@ export function AnugrahHome({
               </Link>
             </div>
 
-            {/* 5-Column Collage */}
+            {/* 5-Column Collage (tampil rapi di HP, Tablet, dan PC tanpa menghilangkan item) */}
             <div className="collage">
               <figure
                 className="look look--plate"
@@ -221,7 +221,7 @@ export function AnugrahHome({
                 <img
                   src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=480&q=75"
                   alt="E-Book & Panduan"
-                  className="aspect-[3/4] w-full object-cover"
+                  className="aspect-[4/4] sm:aspect-[3/4] w-full object-cover"
                 />
                 <figcaption className="look__chip">E-Book PDF</figcaption>
               </figure>
@@ -242,19 +242,19 @@ export function AnugrahHome({
               </figure>
 
               <figure
-                className="look collage__col--hide-sm"
+                className="look"
                 style={{ "--t": "var(--daun)" } as React.CSSProperties}
               >
                 <img
                   src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=520&q=75"
                   alt="Google Sheets & Dashboard"
-                  className="aspect-[3/4] w-full object-cover"
+                  className="aspect-[4/4] sm:aspect-[3/4] w-full object-cover"
                 />
                 <figcaption className="look__chip">Google Sheets</figcaption>
               </figure>
 
               <figure
-                className="look look--plate collage__col--hide-sm"
+                className="look look--plate"
                 style={{ "--t": "var(--tomat)" } as React.CSSProperties}
               >
                 <img
@@ -269,7 +269,7 @@ export function AnugrahHome({
               </figure>
 
               <figure
-                className="look look--plate collage__col--hide-sm"
+                className="look look--plate"
                 style={{ "--t": "var(--ungu)" } as React.CSSProperties}
               >
                 <img
@@ -283,6 +283,7 @@ export function AnugrahHome({
           </div>
 
           {/* Tickers */}
+          <div className="overflow-x-clip">
           <div className="ticker" aria-hidden="true">
             <ul className="ticker__track">
               <li>E-Book &amp; Playbook</li>
@@ -308,6 +309,7 @@ export function AnugrahHome({
               <li>Satu Toko untuk Semua Produk</li>
               <li>Anugerah Digital</li>
             </ul>
+          </div>
           </div>
         </section>
 
@@ -520,12 +522,12 @@ export function AnugrahHome({
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)] gap-8 items-start">
-              {/* Sidebar Filter */}
-              <aside className="rounded-[var(--r)] bg-[var(--soft)] p-5 space-y-6 lg:sticky lg:top-[88px]">
+              {/* Sidebar Filter (ringkas di HP/Tablet, sticky di PC) */}
+              <aside className="rounded-[var(--r)] bg-[var(--soft)] p-4 sm:p-5 space-y-4 lg:space-y-6 lg:sticky lg:top-[88px]">
                 <div>
                   <label
                     htmlFor="ad-search"
-                    className="block font-bold text-lg mb-2"
+                    className="block font-bold text-base sm:text-lg mb-2"
                     style={{ fontFamily: "var(--display)" }}
                   >
                     Cari Produk
@@ -545,16 +547,16 @@ export function AnugrahHome({
 
                 <div>
                   <p
-                    className="font-bold text-lg mb-2"
+                    className="font-bold text-base sm:text-lg mb-2"
                     style={{ fontFamily: "var(--display)" }}
                   >
                     Kategori
                   </p>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-nowrap lg:flex-wrap gap-2 overflow-x-auto pb-1">
                     <button
                       type="button"
                       onClick={() => setSelectedCats([])}
-                      className={`h-9 rounded-full px-3.5 text-sm font-semibold transition ${
+                      className={`h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition ${
                         selectedCats.length === 0
                           ? "bg-[var(--ink)] text-[var(--bg)]"
                           : "border border-[var(--line)] bg-[var(--surface)]"
@@ -575,7 +577,7 @@ export function AnugrahHome({
                               : undefined,
                             color: active ? "#1c1a14" : undefined,
                           }}
-                          className={`h-9 rounded-full px-3.5 text-sm font-semibold transition ${
+                          className={`h-9 shrink-0 rounded-full px-3.5 text-sm font-semibold transition ${
                             active
                               ? "border border-[#1c1a14]"
                               : "border border-[var(--line)] bg-[var(--surface)]"

@@ -266,23 +266,24 @@ h4 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 8px;
 }
 
 .logo {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   font-family: var(--display);
   font-weight: 800;
-  font-size: 22px;
-  letter-spacing: -0.05em;
+  font-size: clamp(17px, 2.2vw, 22px);
+  letter-spacing: -0.04em;
   white-space: nowrap;
 }
 
 .logo__sun {
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
+  flex: none;
   border-radius: 50%;
   background: conic-gradient(
     var(--tomat) 0 25%,
@@ -290,7 +291,7 @@ h4 {
     var(--daun) 0 75%,
     var(--langit) 0
   );
-  box-shadow: inset 0 0 0 5px var(--bg);
+  box-shadow: inset 0 0 0 4px var(--bg);
 }
 
 .nav {
@@ -322,9 +323,9 @@ h4 {
   max-width: 14em;
   margin-inline: auto;
   text-align: center;
-  font-size: clamp(38px, 5.6vw, 84px);
-  line-height: 1.02;
-  letter-spacing: -0.045em;
+  font-size: clamp(32px, 5.4vw, 82px);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
   font-weight: 800;
 }
 
@@ -346,12 +347,21 @@ h4 {
   align-items: end;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
+  .collage {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
   .collage {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .collage__col--hide-sm {
-    display: none;
+  .collage > :last-child {
+    grid-column: 1 / -1;
+  }
+  .collage > :last-child img {
+    aspect-ratio: 16 / 9;
   }
 }
 
@@ -507,17 +517,18 @@ h4 {
 
 .folder__tab {
   position: relative;
-  left: 24px;
+  left: 16px;
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 44px;
-  padding: 0 22px;
+  max-width: calc(100% - 32px);
+  height: 42px;
+  padding: 0 18px;
   border-radius: 14px 14px 0 0;
   background: var(--t);
   color: var(--on);
   font-family: var(--display);
-  font-size: 17px;
+  font-size: clamp(15px, 1.5vw, 17px);
   font-weight: 700;
 }
 
@@ -593,22 +604,23 @@ h4 {
 
 /* Dark Panel (Janji & Footer) */
 .panel-dark {
-  margin-inline: 10px;
+  margin-inline: clamp(8px, 1.5vw, 16px);
   border-radius: var(--r-xl);
   background: var(--panel);
   color: var(--on-panel);
+  overflow: hidden;
 }
 
 .wordmark {
   display: block;
-  margin-top: clamp(40px, 6vw, 80px);
+  margin-top: clamp(36px, 6vw, 80px);
   font-family: var(--display);
-  font-size: clamp(44px, 11vw, 150px);
-  line-height: 0.85;
-  letter-spacing: -0.06em;
+  font-size: clamp(28px, 9.2vw, 140px);
+  line-height: 0.9;
+  letter-spacing: -0.055em;
   font-weight: 800;
   white-space: nowrap;
-  overflow: hidden;
+  text-align: center;
 }
 
 .wordmark .ch:nth-child(4n + 1) {
