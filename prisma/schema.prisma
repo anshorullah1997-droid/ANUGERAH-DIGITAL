@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  sortOrder Int       @default(0)
+  products  Product[]
+  createdAt DateTime  @default(now())
+}
+
+model Product {
+  id            String      @id @default(cuid())
+  categoryId    String
+  category      Category    @relation(fields: [categoryId], references: [id])
+  title         String
+  slug          String      @unique
+  description   String
+  highlights    String      @default("")
+  price         Int
+  discountPrice Int?
+  fileType      String      @default("PDF")
+  coverUrl      String
+  deliveryType  String      @default("gdrive")
+  secretFileUrl String
+  isActive      Boolean         @default(true)
+  orderItems    OrderItem[]
+  modules       ProductModule[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+model ProductModule {
+  id            String   @id @default(cuid())
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  categoryLabel String   @default("Materi Utama")
+  moduleType    String   @default("worksheet") // worksheet | flashcard | ebook | drive
+  title         String
+  description   String   @default("")
+  contentData   String   @default("") // Untuk kartu flash: baris "Depan | Belakang", atau catatan materi
+  fileUrl       String   @default("")
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+}
+
+model Order {
+  id            String        @id @default(cuid())
+  orderCode     String        @unique
+  buyerName     String
+  buyerEmail    String
+  buyerWhatsapp String
+  totalAmount   Int
+  paymentMethod String        @default("transfer")
+  paymentStatus String        @default("pending")
+  proofUrl      String?
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+  items         OrderItem[]
+  accessTokens  AccessToken[]
+}
+
+model OrderItem {
+  id            String  @id @default(cuid())
+  orderId       String
+  order         Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product @relation(fields: [productId], references: [id])
+  titleSnapshot String
+  priceSnapshot Int
+}
+
+model AccessToken {
+  id            String    @id @default(cuid())
+  orderId       String
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  token         String    @unique
+  expiresAt     DateTime?
+  downloadCount Int       @default(0)
+  createdAt     DateTime  @default(now())
+}
+
+model SiteSetting {
+  id              String   @id @default("default")
+  brandName       String   @default("Anugerah Digital")
+  heroSubtitle    String   @default("Kumpulan e-book, template Canva, Google Sheets, dan workshop siap pakai. Bayar sekali, akses Google Drive terbuka.")
+  paymentBankInfo String   @default("BCA 1234567890 a.n. Anugerah Digital | atau scan QRIS Toko")
+  qrisImageUrl    String   @default("")
+  whatsappAdmin   String   @default("6281234567890")
+  contactEmail    String   @default("halo@anugerahdigital.id")
+  updatedAt       DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  topic     String   @default("umum")
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

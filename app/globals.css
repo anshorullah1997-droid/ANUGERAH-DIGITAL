@@ -1,0 +1,118 @@
+@import "tailwindcss";
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --bg: #fdfbf7;
+  --surface: #ffffff;
+  --surface-2: #f4efe6;
+  --ink: #111111;
+  --ink-muted: #4a4a4a;
+  --border: #111111;
+  --accent: #ff90e8;
+  --accent-ink: #111111;
+  --accent-2: #ffc900;
+  --tint: #fff0fb;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+
+  --radius: 8px;
+  --radius-btn: 8px;
+  --border-width: 2px;
+  --shadow: 4px 4px 0px #111111;
+  --shadow-sm: 2px 2px 0px #111111;
+  --heading-weight: 700;
+  --heading-spacing: -0.02em;
+}
+
+.dark {
+  --bg: #141414;
+  --surface: #1e1e1e;
+  --surface-2: #282828;
+  --ink: #f8f8f8;
+  --ink-muted: #b8b8b8;
+  --border: #f8f8f8;
+  --accent: #ff90e8;
+  --accent-ink: #111111;
+  --accent-2: #ffd43b;
+  --tint: #2d1b29;
+  --shadow: 4px 4px 0px #f8f8f8;
+  --shadow-sm: 2px 2px 0px #f8f8f8;
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-secondary: var(--surface-2);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--ink-muted);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-ink);
+  --color-highlight: var(--accent-2);
+  --color-tint: var(--tint);
+  --color-border: var(--border);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-judul);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body), system-ui, sans-serif;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-judul), system-ui, sans-serif;
+    font-weight: var(--heading-weight);
+    letter-spacing: var(--heading-spacing);
+  }
+}
+
+.neo-box {
+  background-color: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.neo-box-sm {
+  background-color: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.neo-btn {
+  border: 2px solid var(--border);
+  border-radius: var(--radius-btn);
+  box-shadow: var(--shadow-sm);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.neo-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow);
+}
+
+.neo-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neo-btn {
+    transition: none;
+  }
+  .neo-btn:hover:not(:disabled),
+  .neo-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
