@@ -70,6 +70,15 @@ export async function GET(
           setting?.paymentBankInfo ||
           process.env.PAYMENT_BANK_INFO ||
           "BCA 1234567890 a.n. Anugerah Digital",
+        qrisImageUrl: setting?.qrisImageUrl
+          ? toMediaUrl(
+              setting.qrisImageUrl,
+              "/api/media/qris/main",
+              setting.updatedAt.getTime()
+            )
+          : "",
+        whatsappAdmin: setting?.whatsappAdmin || "",
+        brandName: setting?.brandName || "Anugerah Digital",
       },
       requiresEmailVerification: isPaid && !emailMatches,
       accessToken:

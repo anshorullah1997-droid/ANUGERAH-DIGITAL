@@ -873,6 +873,19 @@ export function AdminDashboardClient({
     showToast("Link Ruang Token disalin! Siap kirim ke WhatsApp pembeli.");
   };
 
+  const buildBuyerWaUrl = (ord: AdminOrder, token: string) => {
+    let digits = ord.buyerWhatsapp.replace(/\D/g, "");
+    if (digits.startsWith("0")) digits = `62${digits.slice(1)}`;
+    const link =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/ruang/${token}`
+        : `/ruang/${token}`;
+    const msg = `Halo Kak ${ord.buyerName}, pembayaran pesanan ${ord.orderCode} di ${
+      settings.brandName || "Anugerah Digital"
+    } sudah kami verifikasi LUNAS.\n\nBerikut link akses produk digitalmu:\n${link}\n\nTerima kasih!`;
+    return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+  };
+
   return (
     <div className="min-h-screen flex flex-col">
       <header className="border-b border-[var(--line)] bg-[var(--surface)]">
@@ -1093,15 +1106,28 @@ export function AdminDashboardClient({
                         <ExternalLink className="h-3 w-3" />
                       </Link>
                       {ord.accessTokens?.[0]?.token && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            copyTokenLink(ord.accessTokens![0].token)
-                          }
-                          className="neo-btn inline-flex items-center gap-1 bg-[var(--kuning)] px-3 py-1.5 text-xs font-bold text-[#111111]"
-                        >
-                          Salin Link Token
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyTokenLink(ord.accessTokens![0].token)
+                            }
+                            className="neo-btn inline-flex items-center gap-1 bg-[var(--kuning)] px-3 py-1.5 text-xs font-bold text-[#111111]"
+                          >
+                            Salin Link Token
+                          </button>
+                          <a
+                            href={buildBuyerWaUrl(
+                              ord,
+                              ord.accessTokens[0].token
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="neo-btn inline-flex items-center gap-1 bg-[#25D366] px-3 py-1.5 text-xs font-bold text-[#111111]"
+                          >
+                            Kirim Link ke WA
+                          </a>
+                        </>
                       )}
                     </div>
                   </div>
@@ -2155,6 +2181,64 @@ export function AdminDashboardClient({
                       className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
                     />
                   </div>
+                  {/* Upload Gambar QRIS */}
+                  <div className="neo-box-sm p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold">
+                          Gambar QRIS Pembayaran
+                        </p>
+                        <p className="text-[11px] text-[var(--ink-muted)]">
+                          Akan tampil otomatis di halaman pembayaran pembeli setelah checkout.
+                        </p>
+                      </div>
+                      {settings.qrisImageUrl && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSettings((s) => ({ ...s, qrisImageUrl: "" }))
+                          }
+                          className="neo-btn bg-[var(--surface)] px-2.5 py-1 text-[11px] font-bold text-[var(--danger)]"
+                        >
+                          Hapus QRIS
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                      {settings.qrisImageUrl ? (
+                        <img
+                          src={settings.qrisImageUrl}
+                          alt="Preview QRIS"
+                          className="h-36 w-36 rounded-[12px] border border-[var(--border)] bg-white object-contain p-1 shrink-0"
+                        />
+                      ) : (
+                        <div className="flex h-24 w-36 items-center justify-center rounded-[12px] border border-dashed border-[var(--border)] bg-[var(--surface-2)] text-[11px] font-bold text-[var(--ink-muted)]">
+                          Belum ada QRIS
+                        </div>
+                      )}
+                      <label className="neo-btn inline-flex cursor-pointer items-center gap-1.5 bg-[var(--langit)] px-3 py-2 text-xs font-bold text-[#111111]">
+                        <Upload className="h-3.5 w-3.5" />
+                        {uploadingCount > 0
+                          ? "Memproses..."
+                          : settings.qrisImageUrl
+                          ? "Ganti Gambar QRIS"
+                          : "Upload Gambar QRIS"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            handleUploadImage(file, (url) =>
+                              setSettings((s) => ({ ...s, qrisImageUrl: url }))
+                            );
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold mb-1">

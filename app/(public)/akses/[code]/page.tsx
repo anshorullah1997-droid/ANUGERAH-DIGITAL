@@ -8,6 +8,7 @@ import {
   Clock,
   ExternalLink,
   Lock,
+  MessageCircle,
   RefreshCw,
   Send,
   XCircle,
@@ -28,6 +29,9 @@ interface OrderDetailResponse {
     paidAt: string | null;
     createdAt: string;
     paymentInfo: string;
+    qrisImageUrl?: string;
+    whatsappAdmin?: string;
+    brandName?: string;
   };
   requiresEmailVerification: boolean;
   accessToken?: string | null;
@@ -196,61 +200,123 @@ export default function OrderAccessPage() {
             </section>
 
             {/* Instruksi Bayar & Konfirmasi (Jika Pending) */}
-            {data.order.paymentStatus === "pending" && (
-              <section className="neo-box bg-[var(--tint)] p-6 space-y-4">
-                <h2 className="text-lg font-bold">
-                  1. Selesaikan Pembayaran ({data.order.paymentMethod.toUpperCase()})
-                </h2>
-                <div className="neo-box-sm p-4 text-sm font-bold">
-                  {data.order.paymentInfo}
-                </div>
+            {data.order.paymentStatus === "pending" && (() => {
+              let waDigits = (data.order.whatsappAdmin || "").replace(/\D/g, "");
+              if (waDigits.startsWith("0")) waDigits = `62${waDigits.slice(1)}`;
+              const waText = `Halo Admin ${data.order.brandName || "Anugerah Digital"}, saya sudah melakukan pembayaran untuk pesanan ${data.order.orderCode} atas nama ${data.order.buyerName} sebesar ${formatRupiah(data.order.totalAmount)}. Mohon diverifikasi dan dikirimkan link akses produknya ya. Terima kasih!`;
+              const waUrl = waDigits
+                ? `https://wa.me/${waDigits}?text=${encodeURIComponent(waText)}`
+                : "";
 
-                <form onSubmit={handleSubmitProof} className="space-y-3 pt-2">
-                  <label className="block text-sm font-bold" htmlFor="proof">
-                    2. Kirim Bukti Transfer (Link Screenshot / Nama Pengirim &amp; Jam Transfer)
-                  </label>
-                  <input
-                    id="proof"
-                    required
-                    value={proofInput}
-                    onChange={(e) => setProofInput(e.target.value)}
-                    placeholder="Contoh: Transfer BCA a.n. Budi jam 13:10 atau link gambar bukti"
-                    className="w-full rounded-[8px] border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={submittingProof}
-                    className="neo-btn inline-flex items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[#111111]"
-                  >
-                    <Send className="h-4 w-4" />
-                    {submittingProof ? "Mengirim..." : "Konfirmasi Sudah Bayar"}
-                  </button>
-                </form>
-              </section>
-            )}
+              return (
+                <section className="neo-box bg-[var(--tint)] p-5 sm:p-6 space-y-4">
+                  <h2 className="text-lg font-bold">
+                    1. Selesaikan Pembayaran ({data.order.paymentMethod.toUpperCase()})
+                  </h2>
+
+                  <div className="neo-box-sm p-4 text-sm font-bold whitespace-pre-line">
+                    {data.order.paymentInfo}
+                  </div>
+
+                  {data.order.qrisImageUrl && (
+                    <div className="neo-box-sm bg-white p-4 flex flex-col items-center gap-2 text-[#111111]">
+                      <span className="rounded-full bg-[var(--kuning)] px-3 py-0.5 text-xs font-bold">
+                        Scan QRIS untuk Membayar
+                      </span>
+                      <img
+                        src={data.order.qrisImageUrl}
+                        alt="QRIS Pembayaran"
+                        className="w-full max-w-[260px] rounded-[12px] border border-black/15 object-contain bg-white"
+                      />
+                      <p className="text-xs font-medium text-center text-[#4a4a4a]">
+                        Scan langsung atau screenshot QRIS ini, lalu bayar tepat{" "}
+                        <strong>{formatRupiah(data.order.totalAmount)}</strong>.
+                      </p>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleSubmitProof} className="space-y-3 pt-2">
+                    <label className="block text-sm font-bold" htmlFor="proof">
+                      2. Kirim Bukti Transfer (Nama Pengirim &amp; Jam Transfer / Link Screenshot)
+                    </label>
+                    <input
+                      id="proof"
+                      required
+                      value={proofInput}
+                      onChange={(e) => setProofInput(e.target.value)}
+                      placeholder="Contoh: Transfer QRIS a.n. Budi jam 13:10"
+                      className="w-full rounded-[8px] border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="submit"
+                        disabled={submittingProof}
+                        className="neo-btn inline-flex items-center gap-2 bg-[var(--accent)] px-5 py-2.5 text-sm font-bold text-[#111111]"
+                      >
+                        <Send className="h-4 w-4" />
+                        {submittingProof ? "Mengirim..." : "Konfirmasi di Web"}
+                      </button>
+                      {waUrl && (
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="neo-btn inline-flex items-center gap-2 bg-[#25D366] px-5 py-2.5 text-sm font-bold text-[#111111]"
+                        >
+                          <MessageCircle className="h-4 w-4" />
+                          Konfirmasi via WhatsApp
+                        </a>
+                      )}
+                    </div>
+                  </form>
+                </section>
+              );
+            })()}
 
             {/* Menunggu Verifikasi */}
-            {data.order.paymentStatus === "waiting_verification" && (
-              <section className="neo-box bg-[var(--surface)] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <h2 className="text-base font-bold">
-                    Bukti pembayaran sudah diterima!
-                  </h2>
-                  <p className="text-sm text-[var(--ink-muted)]">
-                    Admin sedang memverifikasi pembayaranmu. Setelah disetujui,
-                    tombol akses file Google Drive akan otomatis muncul di bawah.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => fetchOrder(emailInput)}
-                  className="neo-btn shrink-0 inline-flex items-center gap-1.5 bg-[var(--accent-2)] px-4 py-2 text-sm font-bold text-[#111111]"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                  Cek Status
-                </button>
-              </section>
-            )}
+            {data.order.paymentStatus === "waiting_verification" && (() => {
+              let waDigits = (data.order.whatsappAdmin || "").replace(/\D/g, "");
+              if (waDigits.startsWith("0")) waDigits = `62${waDigits.slice(1)}`;
+              const waText = `Halo Admin ${data.order.brandName || "Anugerah Digital"}, saya sudah konfirmasi pembayaran pesanan ${data.order.orderCode} (${data.order.buyerName} - ${formatRupiah(data.order.totalAmount)}). Mohon dicek & kirim link aksesnya ya!`;
+              const waUrl = waDigits
+                ? `https://wa.me/${waDigits}?text=${encodeURIComponent(waText)}`
+                : "";
+
+              return (
+                <section className="neo-box bg-[var(--surface)] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <h2 className="text-base font-bold">
+                      Bukti pembayaran sudah diterima!
+                    </h2>
+                    <p className="text-sm text-[var(--ink-muted)]">
+                      Admin sedang memverifikasi pembayaranmu. Kamu juga bisa
+                      konfirmasi lewat WhatsApp agar link akses lebih cepat dikirim.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2 shrink-0">
+                    {waUrl && (
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="neo-btn inline-flex items-center gap-1.5 bg-[#25D366] px-4 py-2 text-sm font-bold text-[#111111]"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                        Chat Admin WA
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => fetchOrder(emailInput)}
+                      className="neo-btn inline-flex items-center gap-1.5 bg-[var(--accent-2)] px-4 py-2 text-sm font-bold text-[#111111]"
+                    >
+                      <RefreshCw className="h-4 w-4" />
+                      Cek Status
+                    </button>
+                  </div>
+                </section>
+              );
+            })()}
 
             {/* Verifikasi Email jika Lunas tapi belum bawa parameter email */}
             {data.requiresEmailVerification && (

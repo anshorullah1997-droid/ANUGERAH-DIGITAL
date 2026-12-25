@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, MotionConfig } from "motion/react";
 import {
   ArrowUpRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   FolderOpen,
   Plus,
@@ -114,9 +116,12 @@ export function AnugrahHome({
   const [selectedCats, setSelectedCats] = useState<string[]>([]);
   const [onlyPromo, setOnlyPromo] = useState(false);
 
-  // Accordion, Lightbox & Sapa form state
+  // Accordion, Lightbox, Carousel & Sapa form state
   const [openAcc, setOpenAcc] = useState<number>(0);
   const [lightbox, setLightbox] = useState<{ url: string; title: string } | null>(null);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [carouselPaused, setCarouselPaused] = useState(false);
+  const carouselRef = useRef<HTMLDivElement>(null);
   const [sapaNama, setSapaNama] = useState("");
   const [sapaEmail, setSapaEmail] = useState("");
   const [sapaTopik, setSapaTopik] = useState("");
@@ -237,6 +242,43 @@ export function AnugrahHome({
     return defaults;
   }, [setting?.heroImagesJson]);
 
+  // Auto-slide pelan di HP (berhenti otomatis saat pengguna menyentuh/geser atau membuka lightbox)
+  useEffect(() => {
+    if (carouselPaused || lightbox) return;
+    if (typeof window === "undefined" || window.innerWidth > 640) return;
+    const el = carouselRef.current;
+    if (!el || heroCards.length <= 1) return;
+
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => {
+        const next = (prev + 1) % heroCards.length;
+        const child = el.children[next] as HTMLElement | undefined;
+        if (child) {
+          el.scrollTo({
+            left: child.offsetLeft - (el.clientWidth - child.offsetWidth) / 2,
+            behavior: "smooth",
+          });
+        }
+        return next;
+      });
+    }, 3600);
+
+    return () => clearInterval(timer);
+  }, [carouselPaused, lightbox, heroCards.length]);
+
+  const scrollToSlide = (idx: number) => {
+    const el = carouselRef.current;
+    const targetIdx = (idx + heroCards.length) % heroCards.length;
+    setActiveSlide(targetIdx);
+    const child = el?.children[targetIdx] as HTMLElement | undefined;
+    if (el && child) {
+      el.scrollTo({
+        left: child.offsetLeft - (el.clientWidth - child.offsetWidth) / 2,
+        behavior: "smooth",
+      });
+    }
+  };
+
   const folderCards = useMemo(() => {
     const defaults = [
       {
@@ -349,40 +391,106 @@ export function AnugrahHome({
               </Link>
             </motion.div>
 
-            {/* 5-Column Collage (3:4 pas tanpa ruang samping; swipe di HP, klik untuk memperbesar) */}
-            <div className="collage">
-              {heroCards.map((card, i) => {
-                const tones = [
-                  "var(--langit)",
-                  "var(--pink)",
-                  "var(--daun)",
-                  "var(--tomat)",
-                  "var(--ungu)",
-                ];
-                return (
+            {/* 5-Column Collage (3:4 pas tanpa ruang samping; auto-slide + swipe + gradien tepi di HP) */}
+            <div
+              className="collage-wrap"
+              onMouseEnter={() => setCarouselPaused(true)}
+              onMouseLeave={() => setCarouselPaused(false)}
+              onTouchStart={() => setCarouselPaused(true)}
+              onTouchEnd={() => setTimeout(() => setCarouselPaused(false), 3000)}
+            >
+              <span className="collage-fade collage-fade--left" aria-hidden="true" />
+              <span className="collage-fade collage-fade--right" aria-hidden="true" />
+              <div
+                ref={carouselRef}
+                onScroll={(e) => {
+                  if (window.innerWidth > 640) return;
+                  const el = e.currentTarget;
+                  const center = el.scrollLeft + el.clientWidth / 2;
+                  let best = 0;
+                  let bestDist = Infinity;
+                  Array.from(el.children).forEach((node, i) => {
+                    const child = node as HTMLElement;
+                    const dist = Math.abs(
+                      child.offsetLeft + child.offsetWidth / 2 - center
+                    );
+                    if (dist < bestDist) {
+                      bestDist = dist;
+                      best = i;
+                    }
+                  });
+                  setActiveSlide(best);
+                }}
+                className="collage"
+              >
+                {heroCards.map((card, i) => {
+                  const tones = [
+                    "var(--langit)",
+                    "var(--pink)",
+                    "var(--daun)",
+                    "var(--tomat)",
+                    "var(--ungu)",
+                  ];
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() =>
+                        setLightbox({ url: card.imageUrl, title: card.label })
+                      }
+                      className="look"
+                      style={{ "--t": tones[i % tones.length] } as React.CSSProperties}
+                      aria-label={`Perbesar gambar ${card.label}`}
+                    >
+                      <div className="look__frame">
+                        <img src={card.imageUrl} alt={card.label} />
+                      </div>
+                      <span className="look__cap">
+                        {card.label}
+                        {card.sub && <small>{card.sub}</small>}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Navigasi dots + panah khusus HP */}
+            <div className="mt-2 flex items-center justify-center gap-2 sm:hidden">
+              <button
+                type="button"
+                onClick={() => scrollToSlide(activeSlide - 1)}
+                aria-label="Geser ke kiri"
+                className="grid h-7 w-7 place-items-center rounded-full border border-[var(--line)] bg-[var(--surface)]"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <div className="flex items-center gap-1.5">
+                {heroCards.map((_, i) => (
                   <button
                     key={i}
                     type="button"
-                    onClick={() =>
-                      setLightbox({ url: card.imageUrl, title: card.label })
-                    }
-                    className="look"
-                    style={{ "--t": tones[i % tones.length] } as React.CSSProperties}
-                    aria-label={`Perbesar gambar ${card.label}`}
-                  >
-                    <div className="look__frame">
-                      <img src={card.imageUrl} alt={card.label} />
-                    </div>
-                    <span className="look__cap">
-                      {card.label}
-                      {card.sub && <small>{card.sub}</small>}
-                    </span>
-                  </button>
-                );
-              })}
+                    onClick={() => scrollToSlide(i)}
+                    aria-label={`Lihat kartu ${i + 1}`}
+                    className={`h-2 rounded-full transition-all ${
+                      activeSlide === i
+                        ? "w-5 bg-[var(--ink)]"
+                        : "w-2 bg-[var(--line)]"
+                    }`}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => scrollToSlide(activeSlide + 1)}
+                aria-label="Geser ke kanan"
+                className="grid h-7 w-7 place-items-center rounded-full border border-[var(--line)] bg-[var(--surface)]"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
             </div>
             <p className="mt-1 text-center text-[11px] font-semibold text-[var(--muted)] sm:hidden">
-              ← Geser kiri / kanan · Ketuk gambar untuk memperbesar →
+              Geser kiri / kanan · Ketuk gambar untuk memperbesar
             </p>
           </div>
 
@@ -532,7 +640,9 @@ export function AnugrahHome({
                   className={`folder ${f.tone}`}
                   style={{ "--i": f.i } as React.CSSProperties}
                 >
-                  <div className="folder__tab">{f.title}</div>
+                  <div className="folder__tab" title={f.title}>
+                    <span>{f.title}</span>
+                  </div>
                   <div className="folder__body">
                     <div className="flex flex-col justify-between gap-3">
                       <p className="text-[13px] sm:text-[15px] leading-relaxed font-medium">
@@ -778,9 +888,6 @@ export function AnugrahHome({
                                 {p.title}
                               </h3>
                             </Link>
-                            <p className="hidden sm:block mt-1.5 line-clamp-2 text-sm text-[var(--muted)]">
-                              {p.description}
-                            </p>
 
                             <div className="mt-auto pt-2.5 sm:pt-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                               <div>

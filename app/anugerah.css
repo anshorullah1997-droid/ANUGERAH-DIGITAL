@@ -351,11 +351,39 @@ h4 {
   box-decoration-break: clone;
 }
 
+.collage-wrap {
+  position: relative;
+  margin-top: clamp(22px, 3vw, 40px);
+}
+
+.collage-fade {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .collage-fade {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 12px;
+    width: 34px;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .collage-fade--left {
+    left: 0;
+    background: linear-gradient(to right, var(--bg), transparent);
+  }
+  .collage-fade--right {
+    right: 0;
+    background: linear-gradient(to left, var(--bg), transparent);
+  }
+}
+
 .collage {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: clamp(10px, 1.3vw, 18px);
-  margin-top: clamp(22px, 3vw, 40px);
   align-items: stretch;
 }
 
@@ -370,8 +398,9 @@ h4 {
     display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
+    scroll-padding-inline: 18px;
     gap: 12px;
-    padding: 4px 2px 12px;
+    padding: 4px 18px 12px;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
@@ -379,7 +408,7 @@ h4 {
     display: none;
   }
   .collage > .look {
-    flex: 0 0 68%;
+    flex: 0 0 72%;
     scroll-snap-align: center;
   }
 }
@@ -554,45 +583,50 @@ h4 {
   --t: var(--pink);
 }
 
-/* Sticky folders — aktif di semua perangkat (HP, Tablet, Desktop) */
+/* Sticky folders — 3 tab sejajar sama lebar & simetris di semua perangkat */
 .folder {
   position: sticky;
-  top: calc(var(--hdr) + 10px + var(--i, 0) * 40px);
+  top: calc(var(--hdr) + 10px);
   --on: #1c1a14;
 }
 
 .folder__tab {
   position: relative;
-  left: calc(14px + var(--i, 0) * 18px);
-  display: inline-flex;
+  left: calc(var(--i, 0) * 33.333%);
+  width: 33.333%;
+  display: flex;
   align-items: center;
-  gap: 10px;
-  max-width: calc(100% - 28px);
-  height: 40px;
-  padding: 0 18px;
+  justify-content: center;
+  height: 42px;
+  padding: 0 10px;
   border-radius: 14px 14px 0 0;
   background: var(--t);
   color: var(--on);
   font-family: var(--display);
-  font-size: clamp(14px, 1.5vw, 17px);
+  font-size: clamp(11px, 1.35vw, 15px);
   font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
   box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-@media (min-width: 861px) {
-  .folder__tab {
-    left: calc(24px + var(--i, 0) * 44px);
-    height: 44px;
-    padding: 0 22px;
-  }
+.folder__tab > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .folder__body {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
   gap: clamp(14px, 2.5vw, 38px);
-  padding: clamp(14px, 2vw, 26px);
-  border-radius: clamp(18px, 2vw, 28px);
+  padding: clamp(16px, 2.2vw, 28px);
+  border-radius: 0 0 clamp(18px, 2vw, 28px) clamp(18px, 2vw, 28px);
   background: var(--t);
   color: var(--on);
   box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.12);
