@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { Navbar } from "@/components/store/navbar";
+import { RackDeck } from "@/components/store/rack-deck";
 import { useCart } from "@/components/providers";
 import { formatRupiah } from "@/lib/format";
 
@@ -282,8 +283,7 @@ export function AnugrahHome({
   const folderCards = useMemo(() => {
     const defaults = [
       {
-        tone: "tone-2",
-        i: 0,
+        color: "#86cdf5",
         title: "E-Book & Panduan",
         lead: "Panduan taktis yang bisa langsung dipraktikkan hari ini, bukan teori panjang.",
         imageUrl:
@@ -291,11 +291,10 @@ export function AnugrahHome({
         items: [
           ["Format", "PDF Interaktif", "Siap baca"],
           ["Perangkat", "HP & Laptop", "Responsif"],
-        ],
+        ] as Array<[string, string, string]>,
       },
       {
-        tone: "tone-1",
-        i: 1,
+        color: "#ff6b3d",
         title: "Template Canva",
         lead: "Tinggal duplikasi link, ganti teks & warna brand, langsung siap posting.",
         imageUrl:
@@ -303,11 +302,10 @@ export function AnugrahHome({
         items: [
           ["Akun", "Canva Free / Pro", "100% edit"],
           ["Pengiriman", "Link Duplikasi", "Instan"],
-        ],
+        ] as Array<[string, string, string]>,
       },
       {
-        tone: "tone-3",
-        i: 2,
+        color: "#82d46c",
         title: "Spreadsheet & Notion",
         lead: "Sistem pencatatan keuangan, stok, dan konten dengan rumus otomatis.",
         imageUrl:
@@ -315,23 +313,46 @@ export function AnugrahHome({
         items: [
           ["Platform", "Google Sheets", "Otomatis"],
           ["Tutorial", "Video Singkat", "Termasuk"],
-        ],
+        ] as Array<[string, string, string]>,
       },
+    ];
+    const palette = [
+      "#86cdf5",
+      "#ff6b3d",
+      "#82d46c",
+      "#ffcb3d",
+      "#c4a8ff",
+      "#ff9fc6",
+      "#6ee7b7",
+      "#fdba74",
     ];
     if (!setting?.folderCardsJson) return defaults;
     try {
       const parsed = JSON.parse(setting.folderCardsJson);
-      if (Array.isArray(parsed) && parsed.length === 3) {
-        return defaults.map((d, idx) => ({
-          ...d,
-          title: parsed[idx]?.title || d.title,
-          lead: parsed[idx]?.lead || d.lead,
-          imageUrl: parsed[idx]?.imageUrl || d.imageUrl,
-          items:
-            Array.isArray(parsed[idx]?.items) && parsed[idx].items.length > 0
-              ? parsed[idx].items
-              : d.items,
-        }));
+      if (Array.isArray(parsed) && parsed.length >= 1) {
+        return parsed.map((item, idx) => {
+          const fallback = defaults[idx] || {
+            color: palette[idx % palette.length],
+            title: `Rak ${idx + 1}`,
+            lead: "Koleksi produk digital siap pakai.",
+            imageUrl: defaults[0].imageUrl,
+            items: defaults[0].items,
+          };
+          return {
+            color:
+              typeof item?.color === "string" && item.color.trim()
+                ? item.color.trim()
+                : fallback.color,
+            tone: typeof item?.tone === "string" ? item.tone : undefined,
+            title: item?.title || fallback.title,
+            lead: item?.lead || fallback.lead,
+            imageUrl: item?.imageUrl || fallback.imageUrl,
+            items:
+              Array.isArray(item?.items) && item.items.length > 0
+                ? (item.items as Array<[string, string, string]>)
+                : fallback.items,
+          };
+        });
       }
     } catch {
       // gunakan default
@@ -614,9 +635,9 @@ export function AnugrahHome({
           </div>
         </section>
 
-        {/* STICKY FOLDERS: KATEGORI */}
-        <section id="kategori" className="pt-12 sm:pt-20 pb-6 sm:pb-10">
-          <div className="wrap space-y-10">
+        {/* UNIFIED STICKY FOLDER DECK: RAK UTAMA */}
+        <section id="kategori" className="pt-12 sm:pt-20 pb-10 sm:pb-14">
+          <div className="wrap space-y-8 sm:space-y-10">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
               <div>
                 <span
@@ -625,7 +646,7 @@ export function AnugrahHome({
                 >
                   Kategori pilihan
                 </span>
-                <h2 className="h2 mt-4">Empat rak utama di toko kami.</h2>
+                <h2 className="h2 mt-4">Rak utama di toko kami.</h2>
               </div>
               <p className="lead">
                 Setiap produk disimpan rapi di Google Drive dan hanya terbuka
@@ -633,60 +654,10 @@ export function AnugrahHome({
               </p>
             </div>
 
-            <div className="space-y-8 sm:space-y-12 pb-[22vh] sm:pb-[28vh]">
-              {folderCards.map((f) => (
-                <article
-                  key={f.i}
-                  className={`folder ${f.tone}`}
-                  style={{ "--i": f.i } as React.CSSProperties}
-                >
-                  <div className="folder__tab" title={f.title}>
-                    <span>{f.title}</span>
-                  </div>
-                  <div className="folder__body">
-                    <div className="flex flex-col justify-between gap-3">
-                      <p className="text-[13px] sm:text-[15px] leading-relaxed font-medium">
-                        {f.lead}
-                      </p>
-                      <ul className="border-t border-black/25">
-                        {(f.items as Array<[string, string, string]>).map(([k, sub, val], idx) => (
-                          <li
-                            key={`${k}-${idx}`}
-                            className="flex items-center justify-between border-b border-black/25 py-2"
-                          >
-                            <div>
-                              <p className="text-sm font-bold leading-tight">{k}</p>
-                              <p className="text-[11px] opacity-80">{sub}</p>
-                            </div>
-                            <span
-                              className="text-base sm:text-lg font-bold whitespace-nowrap"
-                              style={{ fontFamily: "var(--display)" }}
-                            >
-                              {val}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setLightbox({ url: f.imageUrl, title: f.title })
-                      }
-                      aria-label={`Perbesar gambar ${f.title}`}
-                      className="block w-full max-w-[260px] sm:max-w-[300px] lg:max-w-none mx-auto aspect-square overflow-hidden rounded-[14px] cursor-pointer"
-                    >
-                      <img
-                        src={f.imageUrl}
-                        alt={f.title}
-                        className="h-full w-full object-cover"
-                        loading="lazy"
-                      />
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
+            <RackDeck
+              racks={folderCards}
+              onZoom={(url, title) => setLightbox({ url, title })}
+            />
           </div>
         </section>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ShoppingBag, Sun, Moon, X, Trash2, ArrowRight, Menu, Search } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -11,6 +11,15 @@ export function Navbar() {
   const { items, removeItem, totalAmount, isCartOpen, setIsCartOpen } = useCart();
   const { theme, setTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsCartOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isCartOpen, setIsCartOpen]);
 
   return (
     <>
@@ -122,8 +131,17 @@ export function Navbar() {
 
       {/* Cart Drawer */}
       {isCartOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[2px]">
-          <div className="flex h-full w-full max-w-md flex-col border-l border-[var(--line)] bg-[var(--bg)]">
+        <div
+          className="fixed inset-0 z-[100] flex justify-end bg-black/55 backdrop-blur-[2px]"
+          onClick={() => setIsCartOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Keranjang belanja"
+        >
+          <div
+            className="flex h-full w-full max-w-md flex-col border-l border-[var(--line)] bg-[var(--bg)] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--surface)] px-5 py-4">
               <h2 className="text-lg font-bold">
                 Keranjang Belanja ({items.length})
@@ -132,19 +150,29 @@ export function Navbar() {
                 type="button"
                 onClick={() => setIsCartOpen(false)}
                 aria-label="Tutup keranjang"
-                className="grid h-9 w-9 place-items-center rounded-full border border-[var(--line)] bg-[var(--soft)]"
+                title="Tutup keranjang"
+                className="grid h-10 w-10 place-items-center rounded-full border border-[var(--line)] bg-[var(--soft)] text-[var(--ink)] transition-colors hover:bg-[var(--ink)] hover:text-[var(--bg)]"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
             <div className="flex-1 space-y-3 overflow-y-auto p-5">
               {items.length === 0 ? (
-                <div className="rounded-[18px] bg-[var(--soft)] p-6 text-center">
-                  <p className="font-bold">Keranjangmu masih kosong</p>
-                  <p className="mt-1 text-sm text-[var(--muted)]">
-                    Pilih produk digital dari katalog untuk mulai checkout.
-                  </p>
+                <div className="rounded-[18px] border border-[var(--line)] bg-[var(--soft)] p-6 text-center space-y-3">
+                  <div>
+                    <p className="font-bold">Keranjangmu masih kosong</p>
+                    <p className="mt-1 text-sm text-[var(--muted)]">
+                      Pilih produk digital dari katalog untuk mulai checkout.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsCartOpen(false)}
+                    className="ad-btn ad-btn--sm ad-btn--line mx-auto"
+                  >
+                    Tutup &amp; Kembali
+                  </button>
                 </div>
               ) : (
                 items.map((item) => (
