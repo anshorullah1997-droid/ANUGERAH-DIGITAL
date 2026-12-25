@@ -32,8 +32,7 @@ export function Navbar() {
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div
-              className="flex gap-0.5 rounded-full p-0.5 sm:p-1"
-              style={{ boxShadow: "inset 0 0 0 1.5px var(--line)" }}
+              className="flex gap-0.5 rounded-full p-0.5 sm:p-1 bg-[var(--surface)]/80 border border-[var(--line)]"
               role="group"
               aria-label="Mode tampilan"
             >
@@ -42,10 +41,10 @@ export function Navbar() {
                 onClick={() => setTheme("light")}
                 aria-pressed={theme !== "dark"}
                 title="Mode terang"
-                className={`grid h-7 w-7 sm:h-8 sm:w-8 place-items-center rounded-full transition ${
+                className={`grid h-7 w-7 sm:h-8 sm:w-8 place-items-center rounded-full transition-colors ${
                   theme !== "dark"
                     ? "bg-[var(--ink)] text-[var(--bg)]"
-                    : "hover:bg-[var(--kuning)] hover:text-[#1c1a14]"
+                    : "text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--soft)]"
                 }`}
               >
                 <Sun className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -55,10 +54,10 @@ export function Navbar() {
                 onClick={() => setTheme("dark")}
                 aria-pressed={theme === "dark"}
                 title="Mode gelap"
-                className={`grid h-7 w-7 sm:h-8 sm:w-8 place-items-center rounded-full transition ${
+                className={`grid h-7 w-7 sm:h-8 sm:w-8 place-items-center rounded-full transition-colors ${
                   theme === "dark"
                     ? "bg-[var(--ink)] text-[var(--bg)]"
-                    : "hover:bg-[var(--kuning)] hover:text-[#1c1a14]"
+                    : "text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--soft)]"
                 }`}
               >
                 <Moon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -69,12 +68,12 @@ export function Navbar() {
               type="button"
               onClick={() => setIsCartOpen(true)}
               aria-label={`Keranjang belanja, ${items.length} item`}
-              className="ad-btn ad-btn--sm ad-btn--ic"
+              className="hdr-cart"
             >
-              <span className="hidden sm:inline">Keranjang ({items.length})</span>
-              <span className="sm:hidden">{items.length}</span>
-              <span className="ad-btn__ic" aria-hidden="true">
+              <span className="hidden sm:inline">Keranjang</span>
+              <span className="hdr-cart__badge" aria-hidden="true">
                 <ShoppingBag className="h-3.5 w-3.5" />
+                <span>{items.length}</span>
               </span>
             </button>
 

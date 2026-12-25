@@ -615,7 +615,7 @@ export function AnugrahHome({
         </section>
 
         {/* STICKY FOLDERS: KATEGORI */}
-        <section id="kategori" className="py-12 sm:py-20">
+        <section id="kategori" className="pt-12 sm:pt-20 pb-6 sm:pb-10">
           <div className="wrap space-y-10">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
               <div>
@@ -633,7 +633,7 @@ export function AnugrahHome({
               </p>
             </div>
 
-            <div className="space-y-8">
+            <div className="space-y-8 sm:space-y-12 pb-[22vh] sm:pb-[28vh]">
               {folderCards.map((f) => (
                 <article
                   key={f.i}
@@ -691,7 +691,7 @@ export function AnugrahHome({
         </section>
 
         {/* KOLEKSI PRODUK DIGITAL (INTERAKTIF + DATABASE ASLI) */}
-        <section id="koleksi" className="py-16 sm:py-24">
+        <section id="koleksi" className="pt-10 sm:pt-14 pb-16 sm:pb-24">
           <div className="wrap space-y-10">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
               <div>

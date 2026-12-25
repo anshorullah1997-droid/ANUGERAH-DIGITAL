@@ -1794,7 +1794,7 @@ export function AdminDashboardClient({
 
                   <div>
                     <label className="block text-xs font-bold mb-1">
-                      Judul Besar Hero
+                      Judul Besar Hero (Teks Paling Atas Halaman Utama)
                     </label>
                     <input
                       value={settings.heroTitle}
@@ -1804,13 +1804,17 @@ export function AdminDashboardClient({
                           heroTitle: e.target.value,
                         }))
                       }
+                      placeholder="Contoh: Produk digital siap pakai untuk kreator & bisnis"
                       className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
                     />
+                    <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
+                      Teks ini langsung menggantikan judul besar di bagian paling atas halaman utama toko.
+                    </p>
                   </div>
 
                   <div>
                     <label className="block text-xs font-bold mb-1">
-                      Subjudul Hero
+                      Subjudul Hero (Paragraf di Bawah Judul Utama)
                     </label>
                     <textarea
                       rows={2}
@@ -1821,6 +1825,7 @@ export function AdminDashboardClient({
                           heroSubtitle: e.target.value,
                         }))
                       }
+                      placeholder="Jelaskan singkat produk dan keunggulan tokomu"
                       className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
                     />
                   </div>
