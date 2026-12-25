@@ -76,11 +76,9 @@ export function mergeCardImagesJson(
       const incomingUrl =
         typeof card.imageUrl === "string" ? card.imageUrl : "";
       if (!incomingUrl || isMediaProxyUrl(incomingUrl)) {
-        const match = incomingUrl.match(/^\/api\/media\/(?:hero|folder)\/(\d+)/);
-        const origIdx = match ? Number.parseInt(match[1], 10) : idx;
         return {
           ...card,
-          imageUrl: existing[origIdx]?.imageUrl || existing[idx]?.imageUrl || incomingUrl,
+          imageUrl: existing[idx]?.imageUrl || incomingUrl,
         };
       }
       return card;

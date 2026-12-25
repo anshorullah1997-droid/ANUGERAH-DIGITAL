@@ -4,8 +4,6 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowDown,
-  ArrowUp,
   CheckCircle2,
   ExternalLink,
   FolderKanban,
@@ -113,25 +111,8 @@ interface FolderCardSetting {
   title: string;
   lead: string;
   imageUrl: string;
-  color?: string;
   items?: Array<[string, string, string]>;
 }
-
-const RACK_COLOR_SWATCHES: Array<{ name: string; hex: string }> = [
-  { name: "Biru Langit", hex: "#86cdf5" },
-  { name: "Oranye Tomat", hex: "#ff6b3d" },
-  { name: "Hijau Daun", hex: "#82d46c" },
-  { name: "Kuning", hex: "#ffcb3d" },
-  { name: "Ungu", hex: "#c4a8ff" },
-  { name: "Pink", hex: "#ff9fc6" },
-  { name: "Mint", hex: "#6ee7b7" },
-  { name: "Peach", hex: "#fdba74" },
-];
-
-const DEFAULT_RACK_ITEMS: Array<[string, string, string]> = [
-  ["Format", "Digital Siap Pakai", "Instan"],
-  ["Akses", "HP & Laptop", "Permanen"],
-];
 
 interface ProductModuleItem {
   id: string;
@@ -176,7 +157,6 @@ const DEFAULT_HERO_CARDS: HeroCardSetting[] = [
 
 const DEFAULT_FOLDER_CARDS: FolderCardSetting[] = [
   {
-    color: "#86cdf5",
     title: "E-Book & Panduan",
     lead: "Panduan taktis yang bisa langsung dipraktikkan hari ini, bukan teori panjang.",
     imageUrl:
@@ -187,7 +167,6 @@ const DEFAULT_FOLDER_CARDS: FolderCardSetting[] = [
     ],
   },
   {
-    color: "#ff6b3d",
     title: "Template Canva",
     lead: "Tinggal duplikasi link, ganti teks & warna brand, langsung siap posting.",
     imageUrl:
@@ -198,7 +177,6 @@ const DEFAULT_FOLDER_CARDS: FolderCardSetting[] = [
     ],
   },
   {
-    color: "#82d46c",
     title: "Spreadsheet & Notion",
     lead: "Sistem pencatatan keuangan, stok, dan konten dengan rumus otomatis.",
     imageUrl:
@@ -240,29 +218,16 @@ function parseFolderCards(jsonStr: string): FolderCardSetting[] {
   if (!jsonStr) return DEFAULT_FOLDER_CARDS;
   try {
     const parsed = JSON.parse(jsonStr);
-    if (Array.isArray(parsed) && parsed.length >= 1) {
-      return parsed.map((item, idx) => {
-        const d = DEFAULT_FOLDER_CARDS[idx] || {
-          color: RACK_COLOR_SWATCHES[idx % RACK_COLOR_SWATCHES.length].hex,
-          title: `Rak ${idx + 1}`,
-          lead: "Koleksi produk digital siap pakai.",
-          imageUrl: DEFAULT_FOLDER_CARDS[0].imageUrl,
-          items: DEFAULT_RACK_ITEMS,
-        };
-        return {
-          color:
-            typeof item?.color === "string" && item.color.trim()
-              ? item.color.trim()
-              : d.color,
-          title: item?.title || d.title,
-          lead: item?.lead || d.lead,
-          imageUrl: item?.imageUrl || d.imageUrl,
-          items:
-            Array.isArray(item?.items) && item.items.length > 0
-              ? item.items
-              : d.items,
-        };
-      });
+    if (Array.isArray(parsed) && parsed.length === 3) {
+      return DEFAULT_FOLDER_CARDS.map((d, idx) => ({
+        title: parsed[idx]?.title || d.title,
+        lead: parsed[idx]?.lead || d.lead,
+        imageUrl: parsed[idx]?.imageUrl || d.imageUrl,
+        items:
+          Array.isArray(parsed[idx]?.items) && parsed[idx].items.length > 0
+            ? parsed[idx].items
+            : d.items,
+      }));
     }
   } catch {
     // gunakan default
@@ -1768,7 +1733,7 @@ export function AdminDashboardClient({
               <div className="flex flex-wrap gap-2 border-b border-[var(--border)] pb-4">
                 {[
                   ["hero", "1. Identitas & Hero"],
-                  ["folders", "2. Rak Utama Toko & Warna"],
+                  ["folders", "2. Kartu Kategori (Folder)"],
                   ["about", "3. Tentang & Sistem"],
                   ["payment", "4. Pembayaran & Kontak"],
                 ].map(([key, label]) => (
@@ -1937,248 +1902,83 @@ export function AdminDashboardClient({
                 </div>
               )}
 
-              {/* Bagian 2: Rak Utama Toko (Dinamis 1–8 Rak + Warna) */}
+              {/* Bagian 2: Kartu Kategori (Sticky Folders) */}
               {settingSubTab === "folders" && (
                 <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-bold">
-                        Kelola Rak Utama Toko ({folderCards.length} rak aktif)
-                      </p>
-                      <p className="text-[11px] text-[var(--ink-muted)]">
-                        Kamu bebas menambah rak (maksimal 8), mengatur urutan, mengganti warna, teks, maupun gambarnya. Setelah selesai, klik <strong>Simpan Pengaturan</strong>.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={folderCards.length >= 8}
-                      onClick={() => {
-                        const nextIdx = folderCards.length;
-                        const nextColor =
-                          RACK_COLOR_SWATCHES[
-                            nextIdx % RACK_COLOR_SWATCHES.length
-                          ].hex;
-                        setFolderCards((prev) => [
-                          ...prev,
-                          {
-                            color: nextColor,
-                            title: `Rak Baru #${nextIdx + 1}`,
-                            lead: "Tuliskan deskripsi singkat untuk koleksi produk pada rak ini agar pengunjung langsung paham manfaatnya.",
-                            imageUrl: DEFAULT_FOLDER_CARDS[0].imageUrl,
-                            items: [
-                              ["Format", "Digital Siap Pakai", "Instan"],
-                              ["Akses", "HP & Laptop", "Permanen"],
-                            ],
-                          },
-                        ]);
-                      }}
-                      className="neo-btn inline-flex items-center gap-1.5 bg-[var(--daun)] px-3 py-1.5 text-xs font-bold text-[#111111] disabled:opacity-50"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      Tambah Rak Baru
-                    </button>
-                  </div>
-
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    Ini adalah 3 kartu folder bertumpuk di halaman utama. Ubah
+                    judul, teks, dan gambarnya di sini.
+                  </p>
                   <div className="space-y-4">
-                    {folderCards.map((fc, i) => {
-                      const activeColor =
-                        fc.color ||
-                        RACK_COLOR_SWATCHES[i % RACK_COLOR_SWATCHES.length].hex;
-                      const currentItems =
-                        fc.items && fc.items.length > 0
-                          ? fc.items
-                          : DEFAULT_RACK_ITEMS;
-                      return (
-                        <div key={i} className="neo-box-sm p-4 space-y-3">
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
-                            <div className="flex items-center gap-2">
-                              <span
-                                className="inline-block h-4 w-4 rounded-full border border-black/30"
-                                style={{ backgroundColor: activeColor }}
-                              />
-                              <span className="text-xs font-bold">
-                                Rak #{i + 1}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                disabled={i === 0}
-                                onClick={() =>
-                                  setFolderCards((prev) => {
-                                    const next = [...prev];
-                                    const tmp = next[i - 1];
-                                    next[i - 1] = next[i];
-                                    next[i] = tmp;
-                                    return next;
-                                  })
-                                }
-                                title="Pindah ke atas"
-                                className="neo-btn grid h-7 w-7 place-items-center bg-[var(--surface-2)] disabled:opacity-40"
-                              >
-                                <ArrowUp className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                disabled={i === folderCards.length - 1}
-                                onClick={() =>
-                                  setFolderCards((prev) => {
-                                    const next = [...prev];
-                                    const tmp = next[i + 1];
-                                    next[i + 1] = next[i];
-                                    next[i] = tmp;
-                                    return next;
-                                  })
-                                }
-                                title="Pindah ke bawah"
-                                className="neo-btn grid h-7 w-7 place-items-center bg-[var(--surface-2)] disabled:opacity-40"
-                              >
-                                <ArrowDown className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                disabled={folderCards.length <= 1}
-                                onClick={() => {
-                                  if (
-                                    !confirm(
-                                      `Hapus Rak #${i + 1} "${fc.title}"?`
-                                    )
-                                  )
-                                    return;
-                                  setFolderCards((prev) =>
-                                    prev.filter((_, idx) => idx !== i)
-                                  );
-                                }}
-                                title="Hapus rak"
-                                className="neo-btn inline-flex h-7 items-center gap-1 bg-[var(--surface)] px-2 text-[11px] font-bold text-[var(--danger)] disabled:opacity-40"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                                Hapus
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="flex flex-col sm:flex-row gap-3 items-start">
-                            <img
-                              src={fc.imageUrl}
-                              alt={fc.title}
-                              className="h-20 w-20 rounded-[12px] object-cover border border-[var(--border)] shrink-0"
-                            />
-                            <div className="flex-1 w-full space-y-2">
-                              <input
-                                value={fc.title}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  setFolderCards((prev) =>
-                                    prev.map((c, idx) =>
-                                      idx === i ? { ...c, title: val } : c
-                                    )
-                                  );
-                                }}
-                                placeholder="Judul Tab Rak"
-                                className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold"
-                              />
-                              <textarea
-                                rows={3}
-                                value={fc.lead}
-                                onChange={(e) => {
-                                  const val = e.target.value;
-                                  setFolderCards((prev) =>
-                                    prev.map((c, idx) =>
-                                      idx === i ? { ...c, lead: val } : c
-                                    )
-                                  );
-                                }}
-                                placeholder="Deskripsi singkat isi rak"
-                                className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs leading-relaxed"
-                              />
-                            </div>
-                          </div>
-
-                          {/* Pilih Warna Rak */}
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-[11px] font-bold text-[var(--ink-muted)] mr-1">
-                              Warna Rak:
-                            </span>
-                            {RACK_COLOR_SWATCHES.map((sw) => {
-                              const selected =
-                                activeColor.toLowerCase() ===
-                                sw.hex.toLowerCase();
-                              return (
-                                <button
-                                  key={sw.hex}
-                                  type="button"
-                                  title={sw.name}
-                                  aria-label={`Pilih warna ${sw.name}`}
-                                  onClick={() =>
-                                    setFolderCards((prev) =>
-                                      prev.map((c, idx) =>
-                                        idx === i ? { ...c, color: sw.hex } : c
-                                      )
-                                    )
-                                  }
-                                  style={{ backgroundColor: sw.hex }}
-                                  className={`h-6 w-6 rounded-full cursor-pointer transition-transform ${
-                                    selected
-                                      ? "scale-110 ring-2 ring-[var(--ink)] ring-offset-2 ring-offset-[var(--surface)]"
-                                      : "border border-black/25 hover:scale-105"
-                                  }`}
-                                />
-                              );
-                            })}
-                            <label
-                              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-bold cursor-pointer"
-                              title="Pilih warna kustom bebas"
-                            >
-                              <input
-                                type="color"
-                                value={
-                                  /^#[0-9a-fA-F]{6}$/.test(activeColor)
-                                    ? activeColor
-                                    : "#86cdf5"
-                                }
-                                onChange={(e) => {
-                                  const hex = e.target.value;
-                                  setFolderCards((prev) =>
-                                    prev.map((c, idx) =>
-                                      idx === i ? { ...c, color: hex } : c
-                                    )
-                                  );
-                                }}
-                                className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
-                              />
-                              <span>{activeColor.toUpperCase()}</span>
-                            </label>
-                          </div>
-
-                          <label className="neo-btn inline-flex cursor-pointer items-center gap-1.5 bg-[var(--langit)] px-3 py-1.5 text-xs font-bold text-[#111111]">
-                            <Upload className="h-3.5 w-3.5" />
-                            Ganti Gambar Rak #{i + 1}
+                    {folderCards.map((fc, i) => (
+                      <div key={i} className="neo-box-sm p-4 space-y-3">
+                        <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                          <img
+                            src={fc.imageUrl}
+                            alt={fc.title}
+                            className="h-16 w-24 rounded-[10px] object-cover border border-[var(--border)] shrink-0"
+                          />
+                          <div className="flex-1 w-full space-y-2">
                             <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
+                              value={fc.title}
                               onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                e.target.value = "";
-                                handleUploadImage(file, (url) =>
-                                  setFolderCards((prev) =>
-                                    prev.map((c, idx) =>
-                                      idx === i ? { ...c, imageUrl: url } : c
-                                    )
+                                const val = e.target.value;
+                                setFolderCards((prev) =>
+                                  prev.map((c, idx) =>
+                                    idx === i ? { ...c, title: val } : c
                                   )
                                 );
                               }}
+                              placeholder="Judul Folder"
+                              className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold"
                             />
-                          </label>
+                            <input
+                              value={fc.lead}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setFolderCards((prev) =>
+                                  prev.map((c, idx) =>
+                                    idx === i ? { ...c, lead: val } : c
+                                  )
+                                );
+                              }}
+                              placeholder="Kalimat singkat isi folder"
+                              className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs"
+                            />
+                          </div>
+                        </div>
+                        <label className="neo-btn inline-flex cursor-pointer items-center gap-1.5 bg-[var(--langit)] px-3 py-1.5 text-xs font-bold text-[#111111]">
+                          <Upload className="h-3.5 w-3.5" />
+                          Ganti Gambar Folder #{i + 1}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = "";
+                              handleUploadImage(file, (url) =>
+                                setFolderCards((prev) =>
+                                  prev.map((c, idx) =>
+                                    idx === i ? { ...c, imageUrl: url } : c
+                                  )
+                                )
+                              );
+                            }}
+                          />
+                        </label>
 
-                          {/* 2 Baris Spesifikasi Rak */}
-                          <div className="space-y-2 border-t border-dashed border-[var(--border)] pt-2">
-                            <p className="text-[11px] font-bold text-[var(--ink-muted)]">
-                              2 Baris Keterangan di dalam Rak #{i + 1}:
-                            </p>
-                            {currentItems.map((row, rIdx) => (
-                              <div key={rIdx} className="grid grid-cols-3 gap-2">
+                        {/* Baris Spesifikasi Folder (bisa disesuaikan sendiri) */}
+                        <div className="space-y-2 border-t border-dashed border-[var(--border)] pt-2">
+                          <p className="text-[11px] font-bold text-[var(--ink-muted)]">
+                            2 Baris Keterangan di dalam Folder #{i + 1}:
+                          </p>
+                          {(fc.items || DEFAULT_FOLDER_CARDS[i].items || []).map(
+                            (row, rIdx) => (
+                              <div
+                                key={rIdx}
+                                className="grid grid-cols-3 gap-2"
+                              >
                                 <input
                                   value={row[0]}
                                   onChange={(e) => {
@@ -2187,9 +1987,9 @@ export function AdminDashboardClient({
                                       prev.map((c, idx) => {
                                         if (idx !== i) return c;
                                         const nextItems = [
-                                          ...(c.items && c.items.length > 0
-                                            ? c.items
-                                            : DEFAULT_RACK_ITEMS),
+                                          ...(c.items ||
+                                            DEFAULT_FOLDER_CARDS[i].items ||
+                                            []),
                                         ] as Array<[string, string, string]>;
                                         nextItems[rIdx] = [
                                           val,
@@ -2211,9 +2011,9 @@ export function AdminDashboardClient({
                                       prev.map((c, idx) => {
                                         if (idx !== i) return c;
                                         const nextItems = [
-                                          ...(c.items && c.items.length > 0
-                                            ? c.items
-                                            : DEFAULT_RACK_ITEMS),
+                                          ...(c.items ||
+                                            DEFAULT_FOLDER_CARDS[i].items ||
+                                            []),
                                         ] as Array<[string, string, string]>;
                                         nextItems[rIdx] = [
                                           nextItems[rIdx][0],
@@ -2235,9 +2035,9 @@ export function AdminDashboardClient({
                                       prev.map((c, idx) => {
                                         if (idx !== i) return c;
                                         const nextItems = [
-                                          ...(c.items && c.items.length > 0
-                                            ? c.items
-                                            : DEFAULT_RACK_ITEMS),
+                                          ...(c.items ||
+                                            DEFAULT_FOLDER_CARDS[i].items ||
+                                            []),
                                         ] as Array<[string, string, string]>;
                                         nextItems[rIdx] = [
                                           nextItems[rIdx][0],
@@ -2252,11 +2052,11 @@ export function AdminDashboardClient({
                                   className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-bold"
                                 />
                               </div>
-                            ))}
-                          </div>
+                            )
+                          )}
                         </div>
-                      );
-                    })}
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}

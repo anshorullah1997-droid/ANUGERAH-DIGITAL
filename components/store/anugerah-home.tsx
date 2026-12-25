@@ -282,7 +282,8 @@ export function AnugrahHome({
   const folderCards = useMemo(() => {
     const defaults = [
       {
-        color: "#86cdf5",
+        tone: "tone-2",
+        i: 0,
         title: "E-Book & Panduan",
         lead: "Panduan taktis yang bisa langsung dipraktikkan hari ini, bukan teori panjang.",
         imageUrl:
@@ -290,10 +291,11 @@ export function AnugrahHome({
         items: [
           ["Format", "PDF Interaktif", "Siap baca"],
           ["Perangkat", "HP & Laptop", "Responsif"],
-        ] as Array<[string, string, string]>,
+        ],
       },
       {
-        color: "#ff6b3d",
+        tone: "tone-1",
+        i: 1,
         title: "Template Canva",
         lead: "Tinggal duplikasi link, ganti teks & warna brand, langsung siap posting.",
         imageUrl:
@@ -301,10 +303,11 @@ export function AnugrahHome({
         items: [
           ["Akun", "Canva Free / Pro", "100% edit"],
           ["Pengiriman", "Link Duplikasi", "Instan"],
-        ] as Array<[string, string, string]>,
+        ],
       },
       {
-        color: "#82d46c",
+        tone: "tone-3",
+        i: 2,
         title: "Spreadsheet & Notion",
         lead: "Sistem pencatatan keuangan, stok, dan konten dengan rumus otomatis.",
         imageUrl:
@@ -312,46 +315,23 @@ export function AnugrahHome({
         items: [
           ["Platform", "Google Sheets", "Otomatis"],
           ["Tutorial", "Video Singkat", "Termasuk"],
-        ] as Array<[string, string, string]>,
+        ],
       },
-    ];
-    const palette = [
-      "#86cdf5",
-      "#ff6b3d",
-      "#82d46c",
-      "#ffcb3d",
-      "#c4a8ff",
-      "#ff9fc6",
-      "#6ee7b7",
-      "#fdba74",
     ];
     if (!setting?.folderCardsJson) return defaults;
     try {
       const parsed = JSON.parse(setting.folderCardsJson);
-      if (Array.isArray(parsed) && parsed.length >= 1) {
-        return parsed.map((item, idx) => {
-          const fallback = defaults[idx] || {
-            color: palette[idx % palette.length],
-            title: `Rak ${idx + 1}`,
-            lead: "Koleksi produk digital siap pakai.",
-            imageUrl: defaults[0].imageUrl,
-            items: defaults[0].items,
-          };
-          return {
-            color:
-              typeof item?.color === "string" && item.color.trim()
-                ? item.color.trim()
-                : fallback.color,
-            tone: typeof item?.tone === "string" ? item.tone : undefined,
-            title: item?.title || fallback.title,
-            lead: item?.lead || fallback.lead,
-            imageUrl: item?.imageUrl || fallback.imageUrl,
-            items:
-              Array.isArray(item?.items) && item.items.length > 0
-                ? (item.items as Array<[string, string, string]>)
-                : fallback.items,
-          };
-        });
+      if (Array.isArray(parsed) && parsed.length === 3) {
+        return defaults.map((d, idx) => ({
+          ...d,
+          title: parsed[idx]?.title || d.title,
+          lead: parsed[idx]?.lead || d.lead,
+          imageUrl: parsed[idx]?.imageUrl || d.imageUrl,
+          items:
+            Array.isArray(parsed[idx]?.items) && parsed[idx].items.length > 0
+              ? parsed[idx].items
+              : d.items,
+        }));
       }
     } catch {
       // gunakan default
@@ -634,8 +614,8 @@ export function AnugrahHome({
           </div>
         </section>
 
-        {/* STICKY FOLDERS: RAK UTAMA (klasik, tinggi seragam 100% klop, warna & jumlah dinamis) */}
-        <section id="kategori" className="pt-12 sm:pt-20 pb-8 sm:pb-12">
+        {/* STICKY FOLDERS: KATEGORI */}
+        <section id="kategori" className="py-12 sm:py-20">
           <div className="wrap space-y-10">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
               <div>
@@ -645,7 +625,7 @@ export function AnugrahHome({
                 >
                   Kategori pilihan
                 </span>
-                <h2 className="h2 mt-4">Rak utama di toko kami.</h2>
+                <h2 className="h2 mt-4">Empat rak utama di toko kami.</h2>
               </div>
               <p className="lead">
                 Setiap produk disimpan rapi di Google Drive dan hanya terbuka
@@ -653,106 +633,65 @@ export function AnugrahHome({
               </p>
             </div>
 
-            <div className="space-y-10 sm:space-y-14 pb-[18vh] sm:pb-[24vh]">
-              {folderCards.map((f, idx) => {
-                const hex = f.color || "#86cdf5";
-                const clean = hex.replace("#", "");
-                const r =
-                  clean.length === 6
-                    ? Number.parseInt(clean.slice(0, 2), 16) / 255
-                    : 0.6;
-                const g =
-                  clean.length === 6
-                    ? Number.parseInt(clean.slice(2, 4), 16) / 255
-                    : 0.7;
-                const b =
-                  clean.length === 6
-                    ? Number.parseInt(clean.slice(4, 6), 16) / 255
-                    : 0.8;
-                const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-                const inkColor = lum < 0.48 ? "#fffdf8" : "#1c1a14";
-                const borderLine =
-                  inkColor === "#fffdf8"
-                    ? "rgba(255, 253, 248, 0.26)"
-                    : "rgba(28, 26, 20, 0.24)";
-
-                return (
-                  <article
-                    key={`${f.title}-${idx}`}
-                    className="folder"
-                    style={
-                      {
-                        "--i": idx,
-                        "--n": folderCards.length,
-                        "--t": hex,
-                        "--on": inkColor,
-                      } as React.CSSProperties
-                    }
-                  >
-                    <div className="folder__tab" title={f.title}>
-                      <span>{f.title}</span>
+            <div className="space-y-8">
+              {folderCards.map((f) => (
+                <article
+                  key={f.i}
+                  className={`folder ${f.tone}`}
+                  style={{ "--i": f.i } as React.CSSProperties}
+                >
+                  <div className="folder__tab" title={f.title}>
+                    <span>{f.title}</span>
+                  </div>
+                  <div className="folder__body">
+                    <div className="flex flex-col justify-between gap-3">
+                      <p className="text-[13px] sm:text-[15px] leading-relaxed font-medium">
+                        {f.lead}
+                      </p>
+                      <ul className="border-t border-black/25">
+                        {(f.items as Array<[string, string, string]>).map(([k, sub, val], idx) => (
+                          <li
+                            key={`${k}-${idx}`}
+                            className="flex items-center justify-between border-b border-black/25 py-2"
+                          >
+                            <div>
+                              <p className="text-sm font-bold leading-tight">{k}</p>
+                              <p className="text-[11px] opacity-80">{sub}</p>
+                            </div>
+                            <span
+                              className="text-base sm:text-lg font-bold whitespace-nowrap"
+                              style={{ fontFamily: "var(--display)" }}
+                            >
+                              {val}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    <div className="folder__body">
-                      <div className="flex h-full min-h-0 flex-col justify-between gap-4 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                        <p className="text-[14.5px] sm:text-[16.5px] lg:text-[18px] leading-[1.6] font-medium">
-                          {f.lead}
-                        </p>
-                        <ul style={{ borderTop: `1.5px solid ${borderLine}` }}>
-                          {(f.items as Array<[string, string, string]>).map(
-                            ([k, sub, val], sIdx) => (
-                              <li
-                                key={`${k}-${sIdx}`}
-                                className="flex items-center justify-between gap-3 py-2.5 sm:py-3"
-                                style={{
-                                  borderBottom: `1.5px solid ${borderLine}`,
-                                }}
-                              >
-                                <div className="min-w-0">
-                                  <p className="text-[14.5px] sm:text-[16px] font-bold leading-tight">
-                                    {k}
-                                  </p>
-                                  {sub && (
-                                    <p className="text-xs sm:text-[13px] opacity-80">
-                                      {sub}
-                                    </p>
-                                  )}
-                                </div>
-                                <span
-                                  className="text-[16px] sm:text-[19px] lg:text-[21px] font-bold whitespace-nowrap"
-                                  style={{ fontFamily: "var(--display)" }}
-                                >
-                                  {val}
-                                </span>
-                              </li>
-                            )
-                          )}
-                        </ul>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setLightbox({ url: f.imageUrl, title: f.title })
-                        }
-                        aria-label={`Perbesar gambar ${f.title}`}
-                        className="mx-auto w-[184px] sm:w-full sm:max-w-[300px] md:max-w-[340px] lg:max-w-[360px] aspect-square overflow-hidden rounded-[16px] sm:rounded-[20px] cursor-pointer border-0 p-0 shadow-md shrink-0"
-                      >
-                        <img
-                          src={f.imageUrl}
-                          alt={f.title}
-                          className="h-full w-full object-cover"
-                          loading="lazy"
-                        />
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLightbox({ url: f.imageUrl, title: f.title })
+                      }
+                      aria-label={`Perbesar gambar ${f.title}`}
+                      className="block w-full max-w-[260px] sm:max-w-[300px] lg:max-w-none mx-auto aspect-square overflow-hidden rounded-[14px] cursor-pointer"
+                    >
+                      <img
+                        src={f.imageUrl}
+                        alt={f.title}
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                      />
+                    </button>
+                  </div>
+                </article>
+              ))}
             </div>
           </div>
         </section>
 
         {/* KOLEKSI PRODUK DIGITAL (INTERAKTIF + DATABASE ASLI) */}
-        <section id="koleksi" className="pt-10 sm:pt-14 pb-16 sm:pb-24">
+        <section id="koleksi" className="py-16 sm:py-24">
           <div className="wrap space-y-10">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
               <div>
