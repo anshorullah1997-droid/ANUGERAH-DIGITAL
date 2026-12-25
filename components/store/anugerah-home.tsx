@@ -12,6 +12,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  X,
 } from "lucide-react";
 import { Navbar } from "@/components/store/navbar";
 import { useCart } from "@/components/providers";
@@ -113,8 +114,9 @@ export function AnugrahHome({
   const [selectedCats, setSelectedCats] = useState<string[]>([]);
   const [onlyPromo, setOnlyPromo] = useState(false);
 
-  // Accordion & Sapa form state
+  // Accordion, Lightbox & Sapa form state
   const [openAcc, setOpenAcc] = useState<number>(0);
+  const [lightbox, setLightbox] = useState<{ url: string; title: string } | null>(null);
   const [sapaNama, setSapaNama] = useState("");
   const [sapaEmail, setSapaEmail] = useState("");
   const [sapaTopik, setSapaTopik] = useState("");
@@ -283,6 +285,10 @@ export function AnugrahHome({
           title: parsed[idx]?.title || d.title,
           lead: parsed[idx]?.lead || d.lead,
           imageUrl: parsed[idx]?.imageUrl || d.imageUrl,
+          items:
+            Array.isArray(parsed[idx]?.items) && parsed[idx].items.length > 0
+              ? parsed[idx].items
+              : d.items,
         }));
       }
     } catch {
@@ -343,7 +349,7 @@ export function AnugrahHome({
               </Link>
             </motion.div>
 
-            {/* 5-Column Collage (tampil utuh tanpa terpotong di HP, Tablet, dan PC) */}
+            {/* 5-Column Collage (3:4 pas tanpa ruang samping; swipe di HP, klik untuk memperbesar) */}
             <div className="collage">
               {heroCards.map((card, i) => {
                 const tones = [
@@ -354,22 +360,30 @@ export function AnugrahHome({
                   "var(--ungu)",
                 ];
                 return (
-                  <figure
+                  <button
                     key={i}
+                    type="button"
+                    onClick={() =>
+                      setLightbox({ url: card.imageUrl, title: card.label })
+                    }
                     className="look"
                     style={{ "--t": tones[i % tones.length] } as React.CSSProperties}
+                    aria-label={`Perbesar gambar ${card.label}`}
                   >
                     <div className="look__frame">
                       <img src={card.imageUrl} alt={card.label} />
                     </div>
-                    <figcaption className="look__cap">
+                    <span className="look__cap">
                       {card.label}
                       {card.sub && <small>{card.sub}</small>}
-                    </figcaption>
-                  </figure>
+                    </span>
+                  </button>
                 );
               })}
             </div>
+            <p className="mt-1 text-center text-[11px] font-semibold text-[var(--muted)] sm:hidden">
+              ← Geser kiri / kanan · Ketuk gambar untuk memperbesar →
+            </p>
           </div>
 
           {/* Tickers */}
@@ -406,21 +420,23 @@ export function AnugrahHome({
         {/* TENTANG */}
         <section id="tentang" className="py-10 sm:py-16">
           <div className="wrap grid grid-cols-1 gap-6 lg:gap-10 lg:grid-cols-12 items-start">
-            <figure className="lg:col-span-4 mx-auto w-full max-w-[240px] sm:max-w-[280px] lg:max-w-none overflow-hidden rounded-[var(--r)] bg-[var(--soft)] p-2 flex flex-col gap-2">
-              <div className="flex items-center justify-center overflow-hidden rounded-[calc(var(--r)-6px)] bg-[#fffdf8]">
+            <figure className="lg:col-span-4 flex flex-col items-center gap-3">
+              <div className="aspect-square w-36 sm:w-44 lg:w-52 rounded-full bg-white p-2 overflow-hidden border-2 border-[var(--line)] shadow-md">
                 <img
                   src={
                     setting?.aboutImageUrl ||
                     "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=75"
                   }
-                  alt={setting?.brandName || "Tim Anugerah Digital"}
-                  className="w-full h-auto max-h-[240px] sm:max-h-[280px] object-contain"
+                  alt={setting?.brandName || "Anugerah Digital"}
+                  className="h-full w-full rounded-full object-cover"
                   loading="lazy"
                 />
               </div>
-              <figcaption className="rounded-[12px] bg-[var(--surface)] px-3 py-1.5 text-center lg:text-left text-xs sm:text-sm font-bold shadow-sm">
-                {setting?.brandName || "Anugerah Digital"}
-                <span className="block text-[11px] font-normal text-[var(--muted)]">
+              <figcaption className="text-center">
+                <span className="block text-sm font-bold">
+                  {setting?.brandName || "Anugerah Digital"}
+                </span>
+                <span className="block text-xs text-[var(--muted)]">
                   Studio Produk Digital Kreatif
                 </span>
               </figcaption>
@@ -518,25 +534,22 @@ export function AnugrahHome({
                 >
                   <div className="folder__tab">{f.title}</div>
                   <div className="folder__body">
-                    <div className="flex flex-col justify-between gap-4">
-                      <p
-                        className="text-2xl sm:text-3xl font-bold leading-tight"
-                        style={{ fontFamily: "var(--display)" }}
-                      >
+                    <div className="flex flex-col justify-between gap-3">
+                      <p className="text-[13px] sm:text-[15px] leading-relaxed font-medium">
                         {f.lead}
                       </p>
                       <ul className="border-t border-black/25">
-                        {f.items.map(([k, sub, val]) => (
+                        {(f.items as Array<[string, string, string]>).map(([k, sub, val], idx) => (
                           <li
-                            key={k}
-                            className="flex items-center justify-between border-b border-black/25 py-3"
+                            key={`${k}-${idx}`}
+                            className="flex items-center justify-between border-b border-black/25 py-2"
                           >
                             <div>
-                              <p className="font-bold">{k}</p>
-                              <p className="text-xs opacity-80">{sub}</p>
+                              <p className="text-sm font-bold leading-tight">{k}</p>
+                              <p className="text-[11px] opacity-80">{sub}</p>
                             </div>
                             <span
-                              className="text-xl font-bold"
+                              className="text-base sm:text-lg font-bold whitespace-nowrap"
                               style={{ fontFamily: "var(--display)" }}
                             >
                               {val}
@@ -545,14 +558,21 @@ export function AnugrahHome({
                         ))}
                       </ul>
                     </div>
-                    <div className="flex items-center justify-center overflow-hidden rounded-[16px] bg-[#fffdf8] p-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLightbox({ url: f.imageUrl, title: f.title })
+                      }
+                      aria-label={`Perbesar gambar ${f.title}`}
+                      className="block w-full max-w-[260px] sm:max-w-[300px] lg:max-w-none mx-auto aspect-square overflow-hidden rounded-[14px] cursor-pointer"
+                    >
                       <img
                         src={f.imageUrl}
                         alt={f.title}
-                        className="w-full h-auto max-h-[260px] sm:max-h-[320px] object-contain rounded-[10px]"
+                        className="h-full w-full object-cover"
                         loading="lazy"
                       />
-                    </div>
+                    </button>
                   </div>
                 </article>
               ))}
@@ -704,7 +724,7 @@ export function AnugrahHome({
                     </button>
                   </div>
                 ) : (
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                  <ul className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5">
                     {filteredProducts.map((p, idx) => {
                       const inCart = cartItems.some((c) => c.id === p.id);
                       const finalPrice = p.discountPrice ?? p.price;
@@ -717,60 +737,60 @@ export function AnugrahHome({
                           key={p.id}
                           initial={{ opacity: 0, y: 18 }}
                           whileInView={{ opacity: 1, y: 0 }}
-                          viewport={{ once: true, amount: 0.15 }}
+                          viewport={{ once: true, amount: 0.12 }}
                           transition={{
-                            duration: 0.35,
-                            delay: Math.min(idx * 0.05, 0.25),
+                            duration: 0.32,
+                            delay: Math.min(idx * 0.04, 0.2),
                           }}
                           className="pcard"
                           style={{ "--t": tone } as React.CSSProperties}
                         >
                           <Link
                             href={`/produk/${p.slug}`}
-                            className="block p-2.5 bg-[var(--t)]"
+                            className="block p-1.5 sm:p-2 bg-[var(--t)]"
                           >
-                            <div className="flex items-center justify-center overflow-hidden rounded-[calc(var(--r)-6px)] bg-[#fffdf8]">
+                            <div className="aspect-square w-full overflow-hidden rounded-[calc(var(--r)-8px)]">
                               <img
                                 src={p.coverUrl}
                                 alt={p.title}
-                                className="w-full h-auto max-h-[280px] object-contain"
+                                className="h-full w-full object-cover"
                                 loading="lazy"
                               />
                             </div>
                           </Link>
 
-                          <div className="flex flex-1 flex-col p-4">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <p className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+                          <div className="flex flex-1 flex-col p-2.5 sm:p-4">
+                            <div className="flex flex-wrap items-center gap-1">
+                              <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[var(--muted)] truncate max-w-full">
                                 {p.category.name}
                               </p>
-                              <span className="rounded-full bg-[var(--soft)] px-2.5 py-0.5 text-[11px] font-bold">
+                              <span className="hidden sm:inline-block rounded-full bg-[var(--soft)] px-2 py-0.5 text-[10px] font-bold">
                                 {p.fileType}
                               </span>
                               {hasDiscount && (
-                                <span className="rounded-full bg-[var(--tomat)] px-2 py-0.5 text-[11px] font-bold text-white">
+                                <span className="rounded-full bg-[var(--tomat)] px-1.5 sm:px-2 py-0.5 text-[9.5px] sm:text-[10px] font-bold text-white">
                                   Promo
                                 </span>
                               )}
                             </div>
                             <Link href={`/produk/${p.slug}`} className="mt-1">
-                              <h3 className="text-lg font-bold leading-snug hover:underline">
+                              <h3 className="text-[13px] sm:text-base font-bold leading-snug line-clamp-2 hover:underline">
                                 {p.title}
                               </h3>
                             </Link>
-                            <p className="mt-1.5 line-clamp-2 text-sm text-[var(--muted)]">
+                            <p className="hidden sm:block mt-1.5 line-clamp-2 text-sm text-[var(--muted)]">
                               {p.description}
                             </p>
 
-                            <div className="mt-auto pt-4 flex items-end justify-between gap-2">
+                            <div className="mt-auto pt-2.5 sm:pt-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                               <div>
                                 {hasDiscount && (
-                                  <p className="text-xs text-[var(--muted)] line-through tabular-nums">
+                                  <p className="text-[10px] sm:text-xs text-[var(--muted)] line-through tabular-nums">
                                     {formatRupiah(p.price)}
                                   </p>
                                 )}
                                 <p
-                                  className="text-xl font-bold tabular-nums"
+                                  className="text-sm sm:text-lg font-bold tabular-nums leading-tight"
                                   style={{ fontFamily: "var(--display)" }}
                                 >
                                   {formatRupiah(finalPrice)}
@@ -790,7 +810,7 @@ export function AnugrahHome({
                                     coverUrl: p.coverUrl,
                                   })
                                 }
-                                className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition ${
+                                className={`inline-flex h-8 sm:h-9 w-full sm:w-auto items-center justify-center gap-1 rounded-full px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-bold transition ${
                                   inCart
                                     ? "border border-[var(--line)] bg-[var(--soft)]"
                                     : "bg-[var(--ink)] text-[var(--bg)] hover:bg-[var(--kuning)] hover:text-[#1c1a14]"
@@ -798,12 +818,12 @@ export function AnugrahHome({
                               >
                                 {inCart ? (
                                   <>
-                                    <Check className="h-3.5 w-3.5" />
+                                    <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                                     Di Keranjang
                                   </>
                                 ) : (
                                   <>
-                                    <Plus className="h-3.5 w-3.5" />
+                                    <Plus className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                                     Keranjang
                                   </>
                                 )}
@@ -1175,6 +1195,40 @@ export function AnugrahHome({
           </div>
         </div>
       </footer>
+
+      {/* Lightbox Zoom Preview */}
+      {lightbox && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLightbox(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-[2px]"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-lg rounded-[20px] bg-[var(--surface)] p-3 border-2 border-[#1c1a14] shadow-2xl space-y-2"
+          >
+            <div className="flex items-center justify-between px-1">
+              <p className="text-sm font-bold truncate pr-2">
+                {lightbox.title}
+              </p>
+              <button
+                type="button"
+                onClick={() => setLightbox(null)}
+                aria-label="Tutup preview"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--soft)] border border-[var(--line)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <img
+              src={lightbox.url}
+              alt={lightbox.title}
+              className="w-full max-h-[75vh] rounded-[14px] object-contain bg-[var(--soft)]"
+            />
+          </div>
+        </div>
+      )}
       </div>
     </MotionConfig>
   );

@@ -111,6 +111,7 @@ interface FolderCardSetting {
   title: string;
   lead: string;
   imageUrl: string;
+  items?: Array<[string, string, string]>;
 }
 
 interface ProductModuleItem {
@@ -160,18 +161,30 @@ const DEFAULT_FOLDER_CARDS: FolderCardSetting[] = [
     lead: "Panduan taktis yang bisa langsung dipraktikkan hari ini, bukan teori panjang.",
     imageUrl:
       "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=75",
+    items: [
+      ["Format", "PDF Interaktif", "Siap baca"],
+      ["Perangkat", "HP & Laptop", "Responsif"],
+    ],
   },
   {
     title: "Template Canva",
     lead: "Tinggal duplikasi link, ganti teks & warna brand, langsung siap posting.",
     imageUrl:
       "https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=800&q=75",
+    items: [
+      ["Akun", "Canva Free / Pro", "100% edit"],
+      ["Pengiriman", "Link Duplikasi", "Instan"],
+    ],
   },
   {
     title: "Spreadsheet & Notion",
     lead: "Sistem pencatatan keuangan, stok, dan konten dengan rumus otomatis.",
     imageUrl:
       "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=75",
+    items: [
+      ["Platform", "Google Sheets", "Otomatis"],
+      ["Tutorial", "Video Singkat", "Termasuk"],
+    ],
   },
 ];
 
@@ -205,7 +218,17 @@ function parseFolderCards(jsonStr: string): FolderCardSetting[] {
   if (!jsonStr) return DEFAULT_FOLDER_CARDS;
   try {
     const parsed = JSON.parse(jsonStr);
-    if (Array.isArray(parsed) && parsed.length === 3) return parsed;
+    if (Array.isArray(parsed) && parsed.length === 3) {
+      return DEFAULT_FOLDER_CARDS.map((d, idx) => ({
+        title: parsed[idx]?.title || d.title,
+        lead: parsed[idx]?.lead || d.lead,
+        imageUrl: parsed[idx]?.imageUrl || d.imageUrl,
+        items:
+          Array.isArray(parsed[idx]?.items) && parsed[idx].items.length > 0
+            ? parsed[idx].items
+            : d.items,
+      }));
+    }
   } catch {
     // gunakan default
   }
@@ -1913,6 +1936,94 @@ export function AdminDashboardClient({
                             }}
                           />
                         </label>
+
+                        {/* Baris Spesifikasi Folder (bisa disesuaikan sendiri) */}
+                        <div className="space-y-2 border-t border-dashed border-[var(--border)] pt-2">
+                          <p className="text-[11px] font-bold text-[var(--ink-muted)]">
+                            2 Baris Keterangan di dalam Folder #{i + 1}:
+                          </p>
+                          {(fc.items || DEFAULT_FOLDER_CARDS[i].items || []).map(
+                            (row, rIdx) => (
+                              <div
+                                key={rIdx}
+                                className="grid grid-cols-3 gap-2"
+                              >
+                                <input
+                                  value={row[0]}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setFolderCards((prev) =>
+                                      prev.map((c, idx) => {
+                                        if (idx !== i) return c;
+                                        const nextItems = [
+                                          ...(c.items ||
+                                            DEFAULT_FOLDER_CARDS[i].items ||
+                                            []),
+                                        ] as Array<[string, string, string]>;
+                                        nextItems[rIdx] = [
+                                          val,
+                                          nextItems[rIdx][1],
+                                          nextItems[rIdx][2],
+                                        ];
+                                        return { ...c, items: nextItems };
+                                      })
+                                    );
+                                  }}
+                                  placeholder="Label (mis: Format)"
+                                  className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs"
+                                />
+                                <input
+                                  value={row[1]}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setFolderCards((prev) =>
+                                      prev.map((c, idx) => {
+                                        if (idx !== i) return c;
+                                        const nextItems = [
+                                          ...(c.items ||
+                                            DEFAULT_FOLDER_CARDS[i].items ||
+                                            []),
+                                        ] as Array<[string, string, string]>;
+                                        nextItems[rIdx] = [
+                                          nextItems[rIdx][0],
+                                          val,
+                                          nextItems[rIdx][2],
+                                        ];
+                                        return { ...c, items: nextItems };
+                                      })
+                                    );
+                                  }}
+                                  placeholder="Sub (mis: PDF / Sheets)"
+                                  className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs"
+                                />
+                                <input
+                                  value={row[2]}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setFolderCards((prev) =>
+                                      prev.map((c, idx) => {
+                                        if (idx !== i) return c;
+                                        const nextItems = [
+                                          ...(c.items ||
+                                            DEFAULT_FOLDER_CARDS[i].items ||
+                                            []),
+                                        ] as Array<[string, string, string]>;
+                                        nextItems[rIdx] = [
+                                          nextItems[rIdx][0],
+                                          nextItems[rIdx][1],
+                                          val,
+                                        ];
+                                        return { ...c, items: nextItems };
+                                      })
+                                    );
+                                  }}
+                                  placeholder="Nilai (mis: Instan)"
+                                  className="rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-bold"
+                                />
+                              </div>
+                            )
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
