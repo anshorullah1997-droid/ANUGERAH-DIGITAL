@@ -17,7 +17,6 @@ import {
   X,
 } from "lucide-react";
 import { Navbar } from "@/components/store/navbar";
-import { RackDeck } from "@/components/store/rack-deck";
 import { useCart } from "@/components/providers";
 import { formatRupiah } from "@/lib/format";
 
@@ -635,9 +634,9 @@ export function AnugrahHome({
           </div>
         </section>
 
-        {/* UNIFIED STICKY FOLDER DECK: RAK UTAMA */}
-        <section id="kategori" className="pt-12 sm:pt-20 pb-10 sm:pb-14">
-          <div className="wrap space-y-8 sm:space-y-10">
+        {/* STICKY FOLDERS: RAK UTAMA (klasik, tinggi seragam 100% klop, warna & jumlah dinamis) */}
+        <section id="kategori" className="pt-12 sm:pt-20 pb-8 sm:pb-12">
+          <div className="wrap space-y-10">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
               <div>
                 <span
@@ -654,10 +653,101 @@ export function AnugrahHome({
               </p>
             </div>
 
-            <RackDeck
-              racks={folderCards}
-              onZoom={(url, title) => setLightbox({ url, title })}
-            />
+            <div className="space-y-10 sm:space-y-14 pb-[18vh] sm:pb-[24vh]">
+              {folderCards.map((f, idx) => {
+                const hex = f.color || "#86cdf5";
+                const clean = hex.replace("#", "");
+                const r =
+                  clean.length === 6
+                    ? Number.parseInt(clean.slice(0, 2), 16) / 255
+                    : 0.6;
+                const g =
+                  clean.length === 6
+                    ? Number.parseInt(clean.slice(2, 4), 16) / 255
+                    : 0.7;
+                const b =
+                  clean.length === 6
+                    ? Number.parseInt(clean.slice(4, 6), 16) / 255
+                    : 0.8;
+                const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                const inkColor = lum < 0.48 ? "#fffdf8" : "#1c1a14";
+                const borderLine =
+                  inkColor === "#fffdf8"
+                    ? "rgba(255, 253, 248, 0.26)"
+                    : "rgba(28, 26, 20, 0.24)";
+
+                return (
+                  <article
+                    key={`${f.title}-${idx}`}
+                    className="folder"
+                    style={
+                      {
+                        "--i": idx,
+                        "--n": folderCards.length,
+                        "--t": hex,
+                        "--on": inkColor,
+                      } as React.CSSProperties
+                    }
+                  >
+                    <div className="folder__tab" title={f.title}>
+                      <span>{f.title}</span>
+                    </div>
+                    <div className="folder__body">
+                      <div className="flex h-full min-h-0 flex-col justify-between gap-4 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                        <p className="text-[14.5px] sm:text-[16.5px] lg:text-[18px] leading-[1.6] font-medium">
+                          {f.lead}
+                        </p>
+                        <ul style={{ borderTop: `1.5px solid ${borderLine}` }}>
+                          {(f.items as Array<[string, string, string]>).map(
+                            ([k, sub, val], sIdx) => (
+                              <li
+                                key={`${k}-${sIdx}`}
+                                className="flex items-center justify-between gap-3 py-2.5 sm:py-3"
+                                style={{
+                                  borderBottom: `1.5px solid ${borderLine}`,
+                                }}
+                              >
+                                <div className="min-w-0">
+                                  <p className="text-[14.5px] sm:text-[16px] font-bold leading-tight">
+                                    {k}
+                                  </p>
+                                  {sub && (
+                                    <p className="text-xs sm:text-[13px] opacity-80">
+                                      {sub}
+                                    </p>
+                                  )}
+                                </div>
+                                <span
+                                  className="text-[16px] sm:text-[19px] lg:text-[21px] font-bold whitespace-nowrap"
+                                  style={{ fontFamily: "var(--display)" }}
+                                >
+                                  {val}
+                                </span>
+                              </li>
+                            )
+                          )}
+                        </ul>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLightbox({ url: f.imageUrl, title: f.title })
+                        }
+                        aria-label={`Perbesar gambar ${f.title}`}
+                        className="mx-auto w-[184px] sm:w-full sm:max-w-[300px] md:max-w-[340px] lg:max-w-[360px] aspect-square overflow-hidden rounded-[16px] sm:rounded-[20px] cursor-pointer border-0 p-0 shadow-md shrink-0"
+                      >
+                        <img
+                          src={f.imageUrl}
+                          alt={f.title}
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           </div>
         </section>
 
