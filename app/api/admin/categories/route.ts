@@ -44,7 +44,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const category = await prisma.category.create({ data: parsed.data });
+    const category = await prisma.category.create({
+      data: parsed.data,
+      include: { _count: { select: { products: true } } },
+    });
     revalidatePath("/");
     return NextResponse.json({ category }, { status: 201 });
   } catch (error) {

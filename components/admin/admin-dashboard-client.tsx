@@ -1,17 +1,19 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   ExternalLink,
   FolderKanban,
+  Loader2,
   LogOut,
   Mail,
   Package,
   Pencil,
   Plus,
+  RefreshCw,
   Settings,
   ShoppingCart,
   Store,
@@ -23,7 +25,7 @@ import { useCart } from "@/components/providers";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 import { compressImageToDataUrl } from "@/lib/image-upload";
 
-interface AdminOrder {
+export interface AdminOrder {
   id: string;
   orderCode: string;
   buyerName: string;
@@ -38,7 +40,7 @@ interface AdminOrder {
   items: Array<{ id: string; titleSnapshot: string; priceSnapshot: number }>;
 }
 
-interface AdminProduct {
+export interface AdminProduct {
   id: string;
   categoryId: string;
   title: string;
@@ -52,10 +54,10 @@ interface AdminProduct {
   deliveryType: string;
   secretFileUrl: string;
   isActive: boolean;
-  category: { id: string; name: string };
+  category: { id: string; name: string; slug?: string };
 }
 
-interface CategoryItem {
+export interface CategoryItem {
   id: string;
   name: string;
   slug: string;
@@ -63,7 +65,7 @@ interface CategoryItem {
   _count?: { products: number };
 }
 
-interface ContactMsg {
+export interface ContactMsg {
   id: string;
   name: string;
   email: string;
@@ -73,7 +75,7 @@ interface ContactMsg {
   createdAt: string;
 }
 
-interface SiteSetting {
+export interface SiteSetting {
   brandName: string;
   heroTitle: string;
   heroSubtitle: string;
@@ -91,11 +93,66 @@ interface SiteSetting {
   contactEmail: string;
 }
 
+export interface AdminInitialData {
+  orders: AdminOrder[];
+  products: AdminProduct[];
+  categories: CategoryItem[];
+  messages: ContactMsg[];
+  setting: SiteSetting;
+}
+
+interface HeroCardSetting {
+  label: string;
+  sub: string;
+  imageUrl: string;
+}
+
 interface FolderCardSetting {
   title: string;
   lead: string;
   imageUrl: string;
 }
+
+interface ProductModuleItem {
+  id: string;
+  categoryLabel: string;
+  moduleType: string;
+  title: string;
+  description: string;
+}
+
+const DEFAULT_HERO_CARDS: HeroCardSetting[] = [
+  {
+    label: "E-Book PDF",
+    sub: "",
+    imageUrl:
+      "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=480&q=75",
+  },
+  {
+    label: "Template Canva",
+    sub: "Siap edit 5 menit",
+    imageUrl:
+      "https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=480&q=75",
+  },
+  {
+    label: "Google Sheets",
+    sub: "",
+    imageUrl:
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=520&q=75",
+  },
+  {
+    label: "Video Workshop",
+    sub: "Akses Drive permanen",
+    imageUrl:
+      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=480&q=75",
+  },
+  {
+    label: "Aset Bisnis",
+    sub: "",
+    imageUrl:
+      "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=480&q=75",
+  },
+];
 
 const DEFAULT_FOLDER_CARDS: FolderCardSetting[] = [
   {
@@ -118,40 +175,6 @@ const DEFAULT_FOLDER_CARDS: FolderCardSetting[] = [
   },
 ];
 
-interface HeroCardSetting {
-  label: string;
-  sub: string;
-  imageUrl: string;
-}
-
-const DEFAULT_HERO_CARDS: HeroCardSetting[] = [
-  {
-    label: "E-Book PDF",
-    sub: "",
-    imageUrl: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=480&q=75",
-  },
-  {
-    label: "Template Canva",
-    sub: "Siap edit 5 menit",
-    imageUrl: "https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=480&q=75",
-  },
-  {
-    label: "Google Sheets",
-    sub: "",
-    imageUrl: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=520&q=75",
-  },
-  {
-    label: "Video Workshop",
-    sub: "Akses Drive permanen",
-    imageUrl: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=480&q=75",
-  },
-  {
-    label: "Aset Bisnis",
-    sub: "",
-    imageUrl: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=480&q=75",
-  },
-];
-
 const EMPTY_PRODUCT_FORM = {
   categoryId: "",
   title: "",
@@ -167,66 +190,91 @@ const EMPTY_PRODUCT_FORM = {
   secretFileUrl: "",
 };
 
-export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
+function parseHeroCards(jsonStr: string): HeroCardSetting[] {
+  if (!jsonStr) return DEFAULT_HERO_CARDS;
+  try {
+    const parsed = JSON.parse(jsonStr);
+    if (Array.isArray(parsed) && parsed.length === 5) return parsed;
+  } catch {
+    // gunakan default
+  }
+  return DEFAULT_HERO_CARDS;
+}
+
+function parseFolderCards(jsonStr: string): FolderCardSetting[] {
+  if (!jsonStr) return DEFAULT_FOLDER_CARDS;
+  try {
+    const parsed = JSON.parse(jsonStr);
+    if (Array.isArray(parsed) && parsed.length === 3) return parsed;
+  } catch {
+    // gunakan default
+  }
+  return DEFAULT_FOLDER_CARDS;
+}
+
+export function AdminDashboardClient({
+  adminEmail,
+  initialData,
+}: {
+  adminEmail: string;
+  initialData: AdminInitialData;
+}) {
   const router = useRouter();
   const { showToast } = useCart();
 
   const [tab, setTab] = useState<
     "orders" | "products" | "categories" | "messages" | "settings"
   >("orders");
-  const [orders, setOrders] = useState<AdminOrder[]>([]);
-  const [stats, setStats] = useState({
-    totalOrders: 0,
-    paidCount: 0,
-    waitingCount: 0,
-    totalRevenue: 0,
-  });
-  const [products, setProducts] = useState<AdminProduct[]>([]);
-  const [categories, setCategories] = useState<CategoryItem[]>([]);
-  const [messages, setMessages] = useState<ContactMsg[]>([]);
-  const [settings, setSettings] = useState<SiteSetting>({
-    brandName: "Anugerah Digital",
-    heroTitle: "Produk digital untuk kreator & bisnis, siap pakai.",
-    heroSubtitle: "",
-    heroImagesJson: "",
-    folderCardsJson: "",
-    aboutTag: "Tentang Anugerah Digital",
-    aboutText: "",
-    aboutImageUrl: "",
-    systemTitle: "Sekali bayar, akses aman",
-    systemSubtitle: "",
-    footerText: "Aset digital rapi, siap pakai setiap hari.",
-    paymentBankInfo: "",
-    qrisImageUrl: "",
-    whatsappAdmin: "",
-    contactEmail: "",
-  });
-  const [heroCards, setHeroCards] = useState<HeroCardSetting[]>(DEFAULT_HERO_CARDS);
-  const [folderCards, setFolderCards] = useState<FolderCardSetting[]>(DEFAULT_FOLDER_CARDS);
-  const [settingSubTab, setSettingSubTab] = useState<"hero" | "folders" | "about" | "payment">("hero");
+  const [orders, setOrders] = useState<AdminOrder[]>(initialData.orders);
+  const [products, setProducts] = useState<AdminProduct[]>(initialData.products);
+  const [categories, setCategories] = useState<CategoryItem[]>(
+    initialData.categories
+  );
+  const [messages, setMessages] = useState<ContactMsg[]>(initialData.messages);
+  const [settings, setSettings] = useState<SiteSetting>(initialData.setting);
+  const [heroCards, setHeroCards] = useState<HeroCardSetting[]>(() =>
+    parseHeroCards(initialData.setting.heroImagesJson)
+  );
+  const [folderCards, setFolderCards] = useState<FolderCardSetting[]>(() =>
+    parseFolderCards(initialData.setting.folderCardsJson)
+  );
+
+  const [settingSubTab, setSettingSubTab] = useState<
+    "hero" | "folders" | "about" | "payment"
+  >("hero");
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Per-action busy states so every single click gives instant visual feedback
+  const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
+  const [savingProduct, setSavingProduct] = useState(false);
+  const [busyProductId, setBusyProductId] = useState<string | null>(null);
+  const [savingCategory, setSavingCategory] = useState(false);
+  const [busyCategoryId, setBusyCategoryId] = useState<string | null>(null);
+  const [busyMessageId, setBusyMessageId] = useState<string | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [uploadingCount, setUploadingCount] = useState(0);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   // Product Add/Edit State
   const [showProductForm, setShowProductForm] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
-  const [form, setForm] = useState(EMPTY_PRODUCT_FORM);
+  const [form, setForm] = useState(() => ({
+    ...EMPTY_PRODUCT_FORM,
+    categoryId: initialData.categories[0]?.id || "",
+  }));
 
   // Category Form State
   const [catName, setCatName] = useState("");
   const [catSlug, setCatSlug] = useState("");
 
   // Module Manager State
-  const [managingProduct, setManagingProduct] = useState<AdminProduct | null>(null);
-  const [productModules, setProductModules] = useState<
-    Array<{
-      id: string;
-      categoryLabel: string;
-      moduleType: string;
-      title: string;
-      description: string;
-    }>
-  >([]);
+  const [managingProduct, setManagingProduct] = useState<AdminProduct | null>(
+    null
+  );
+  const [productModules, setProductModules] = useState<ProductModuleItem[]>([]);
+  const [loadingModules, setLoadingModules] = useState(false);
+  const [savingModule, setSavingModule] = useState(false);
+  const [busyModuleId, setBusyModuleId] = useState<string | null>(null);
   const [modForm, setModForm] = useState({
     categoryLabel: "Paket Worksheet",
     moduleType: "worksheet",
@@ -236,8 +284,27 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
     fileUrl: "",
   });
 
-  const loadAll = useCallback(async () => {
-    setLoading(true);
+  const stats = useMemo(() => {
+    const paidOrders = orders.filter((o) => o.paymentStatus === "paid");
+    return {
+      totalOrders: orders.length,
+      paidCount: paidOrders.length,
+      waitingCount: orders.filter(
+        (o) => o.paymentStatus === "waiting_verification"
+      ).length,
+      totalRevenue: paidOrders.reduce((sum, o) => sum + o.totalAmount, 0),
+    };
+  }, [orders]);
+
+  const unreadMessages = useMemo(
+    () => messages.filter((m) => !m.isRead).length,
+    [messages]
+  );
+
+  // Silent manual refresh — never blanks the screen with a skeleton
+  const refreshAll = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
     try {
       const [ordRes, prodRes, catRes, msgRes, setRes] = await Promise.all([
         fetch("/api/admin/orders"),
@@ -257,71 +324,63 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
         msgRes.json(),
         setRes.json(),
       ]);
-
       setOrders(ordJson.orders || []);
-      if (ordJson.stats) setStats(ordJson.stats);
       setProducts(prodJson.products || []);
-      setCategories(catJson.categories || prodJson.categories || []);
+      setCategories(catJson.categories || []);
       setMessages(msgJson.messages || []);
       if (setJson.setting) {
         setSettings(setJson.setting);
-        if (setJson.setting.heroImagesJson) {
-          try {
-            const parsed = JSON.parse(setJson.setting.heroImagesJson);
-            if (Array.isArray(parsed) && parsed.length === 5) {
-              setHeroCards(parsed);
-            }
-          } catch {
-            // abaikan
-          }
-        }
-        if (setJson.setting.folderCardsJson) {
-          try {
-            const parsedFolders = JSON.parse(setJson.setting.folderCardsJson);
-            if (Array.isArray(parsedFolders) && parsedFolders.length === 3) {
-              setFolderCards(parsedFolders);
-            }
-          } catch {
-            // abaikan
-          }
-        }
+        setHeroCards(parseHeroCards(setJson.setting.heroImagesJson));
+        setFolderCards(parseFolderCards(setJson.setting.folderCardsJson));
       }
-
-      if ((prodJson.categories || [])[0]?.id) {
-        setForm((prev) =>
-          prev.categoryId
-            ? prev
-            : { ...prev, categoryId: prodJson.categories[0].id }
-        );
-      }
+      showToast("Data berhasil disegarkan");
+    } catch {
+      showToast("Gagal menyegarkan data", "error");
     } finally {
-      setLoading(false);
+      setRefreshing(false);
     }
-  }, [router]);
-
-  useEffect(() => {
-    loadAll();
-  }, [loadAll]);
+  };
 
   const handleOrderAction = async (
     orderId: string,
     action: "approve" | "cancel"
   ) => {
-    const res = await fetch(`/api/admin/orders/${orderId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
-    });
-    if (!res.ok) {
-      showToast("Gagal memproses pesanan", "error");
-      return;
+    if (busyOrderId) return;
+    setBusyOrderId(orderId);
+    try {
+      const res = await fetch(`/api/admin/orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Gagal memproses pesanan", "error");
+        return;
+      }
+      if (json.order) {
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.id === orderId
+              ? {
+                  ...o,
+                  paymentStatus: json.order.paymentStatus,
+                  accessTokens: json.order.accessTokens ?? o.accessTokens,
+                }
+              : o
+          )
+        );
+      }
+      showToast(
+        action === "approve"
+          ? "Pesanan disetujui! Akses Google Drive pembeli sudah terbuka."
+          : "Pesanan dibatalkan."
+      );
+    } catch {
+      showToast("Koneksi gagal saat memproses pesanan", "error");
+    } finally {
+      setBusyOrderId(null);
     }
-    showToast(
-      action === "approve"
-        ? "Pesanan disetujui! Akses Google Drive pembeli sudah terbuka."
-        : "Pesanan dibatalkan."
-    );
-    loadAll();
   };
 
   const openAddProduct = () => {
@@ -353,131 +412,324 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
 
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    const payload = {
-      ...form,
-      price: Number(form.price),
-      discountPrice: form.discountPrice ? Number(form.discountPrice) : null,
-      isActive: true,
-    };
+    if (savingProduct || uploadingCount > 0) return;
 
-    const url = editingProductId
-      ? `/api/admin/products/${editingProductId}`
-      : "/api/admin/products";
-    const method = editingProductId ? "PATCH" : "POST";
-
-    const res = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      showToast(json.error || "Gagal menyimpan produk", "error");
+    if (!form.categoryId) {
+      showToast("Pilih kategori produk terlebih dahulu", "error");
       return;
     }
-    showToast(
-      editingProductId
-        ? "Produk berhasil diperbarui!"
-        : "Produk baru berhasil ditambahkan!"
-    );
-    setShowProductForm(false);
-    setEditingProductId(null);
-    loadAll();
+    if (form.title.trim().length < 3) {
+      showToast("Judul produk minimal 3 karakter", "error");
+      return;
+    }
+    if (!/^[a-z0-9-]{3,}$/.test(form.slug.trim())) {
+      showToast("Slug hanya boleh huruf kecil, angka, dan tanda hubung", "error");
+      return;
+    }
+    if (form.description.trim().length < 10) {
+      showToast("Deskripsi produk minimal 10 karakter", "error");
+      return;
+    }
+    if (!form.secretFileUrl.trim().startsWith("http")) {
+      showToast("Link rahasia produk harus berupa URL valid (https://...)", "error");
+      return;
+    }
+
+    setSavingProduct(true);
+    try {
+      const payload = {
+        ...form,
+        title: form.title.trim(),
+        slug: form.slug.trim(),
+        description: form.description.trim(),
+        price: Number(form.price),
+        discountPrice: form.discountPrice ? Number(form.discountPrice) : null,
+        isActive: editingProductId
+          ? products.find((p) => p.id === editingProductId)?.isActive ?? true
+          : true,
+      };
+
+      const url = editingProductId
+        ? `/api/admin/products/${editingProductId}`
+        : "/api/admin/products";
+      const method = editingProductId ? "PATCH" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Gagal menyimpan produk", "error");
+        return;
+      }
+
+      if (json.product) {
+        if (editingProductId) {
+          setProducts((prev) =>
+            prev.map((p) => (p.id === editingProductId ? json.product : p))
+          );
+        } else {
+          setProducts((prev) => [json.product, ...prev]);
+          setCategories((prev) =>
+            prev.map((c) =>
+              c.id === json.product.categoryId
+                ? {
+                    ...c,
+                    _count: { products: (c._count?.products ?? 0) + 1 },
+                  }
+                : c
+            )
+          );
+        }
+      }
+
+      showToast(
+        editingProductId
+          ? "Produk berhasil diperbarui!"
+          : "Produk baru berhasil ditambahkan!"
+      );
+      setShowProductForm(false);
+      setEditingProductId(null);
+    } catch {
+      showToast("Koneksi gagal saat menyimpan produk", "error");
+    } finally {
+      setSavingProduct(false);
+    }
   };
 
   const handleToggleProduct = async (productId: string, isActive: boolean) => {
-    const res = await fetch(`/api/admin/products/${productId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isActive: !isActive }),
-    });
-    if (!res.ok) {
-      showToast("Gagal mengubah status produk", "error");
-      return;
+    if (busyProductId) return;
+    setBusyProductId(productId);
+    try {
+      const res = await fetch(`/api/admin/products/${productId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: !isActive }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Gagal mengubah status produk", "error");
+        return;
+      }
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === productId ? { ...p, isActive: !isActive } : p
+        )
+      );
+      showToast(!isActive ? "Produk ditampilkan di toko" : "Produk disembunyikan");
+    } catch {
+      showToast("Koneksi gagal saat mengubah status", "error");
+    } finally {
+      setBusyProductId(null);
     }
-    showToast("Status produk diperbarui");
-    loadAll();
   };
 
   const handleDeleteProduct = async (productId: string, title: string) => {
+    if (busyProductId) return;
     if (!confirm(`Hapus produk "${title}"?`)) return;
-    const res = await fetch(`/api/admin/products/${productId}`, {
-      method: "DELETE",
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      showToast(json.error || "Gagal menghapus produk", "error");
-      return;
+    setBusyProductId(productId);
+    try {
+      const target = products.find((p) => p.id === productId);
+      const res = await fetch(`/api/admin/products/${productId}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Gagal menghapus produk", "error");
+        return;
+      }
+      setProducts((prev) => prev.filter((p) => p.id !== productId));
+      if (target) {
+        setCategories((prev) =>
+          prev.map((c) =>
+            c.id === target.categoryId
+              ? {
+                  ...c,
+                  _count: {
+                    products: Math.max(0, (c._count?.products ?? 1) - 1),
+                  },
+                }
+              : c
+          )
+        );
+      }
+      if (managingProduct?.id === productId) setManagingProduct(null);
+      showToast("Produk dihapus");
+    } catch {
+      showToast("Koneksi gagal saat menghapus produk", "error");
+    } finally {
+      setBusyProductId(null);
     }
-    showToast("Produk dihapus");
-    loadAll();
   };
 
   const handleCreateCategory = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch("/api/admin/categories", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: catName,
-        slug: catSlug,
-        sortOrder: categories.length + 1,
-      }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      showToast(json.error || "Gagal menambah kategori", "error");
+    if (savingCategory) return;
+    if (catName.trim().length < 2) {
+      showToast("Nama kategori minimal 2 karakter", "error");
       return;
     }
-    showToast("Kategori ditambahkan!");
-    setCatName("");
-    setCatSlug("");
-    loadAll();
+    if (!/^[a-z0-9-]{2,}$/.test(catSlug.trim())) {
+      showToast("Slug hanya boleh huruf kecil, angka, dan tanda hubung", "error");
+      return;
+    }
+    setSavingCategory(true);
+    try {
+      const res = await fetch("/api/admin/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: catName.trim(),
+          slug: catSlug.trim(),
+          sortOrder: categories.length + 1,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Gagal menambah kategori", "error");
+        return;
+      }
+      if (json.category) {
+        setCategories((prev) => [...prev, json.category]);
+      }
+      showToast("Kategori ditambahkan!");
+      setCatName("");
+      setCatSlug("");
+    } catch {
+      showToast("Koneksi gagal saat menambah kategori", "error");
+    } finally {
+      setSavingCategory(false);
+    }
   };
 
   const handleDeleteCategory = async (id: string) => {
-    const res = await fetch(`/api/admin/categories?id=${id}`, {
-      method: "DELETE",
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      showToast(json.error || "Gagal menghapus kategori", "error");
-      return;
+    if (busyCategoryId) return;
+    setBusyCategoryId(id);
+    try {
+      const res = await fetch(`/api/admin/categories?id=${id}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Gagal menghapus kategori", "error");
+        return;
+      }
+      setCategories((prev) => prev.filter((c) => c.id !== id));
+      showToast("Kategori dihapus");
+    } catch {
+      showToast("Koneksi gagal saat menghapus kategori", "error");
+    } finally {
+      setBusyCategoryId(null);
     }
-    showToast("Kategori dihapus");
-    loadAll();
   };
 
   const handleMarkMessageRead = async (id: string) => {
-    await fetch("/api/admin/messages", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
-    });
-    loadAll();
+    if (busyMessageId) return;
+    setBusyMessageId(id);
+    try {
+      const res = await fetch("/api/admin/messages", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (!res.ok) {
+        showToast("Gagal memperbarui pesan", "error");
+        return;
+      }
+      setMessages((prev) =>
+        prev.map((m) => (m.id === id ? { ...m, isRead: true } : m))
+      );
+      showToast("Pesan ditandai sudah dibaca");
+    } catch {
+      showToast("Koneksi gagal", "error");
+    } finally {
+      setBusyMessageId(null);
+    }
   };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (savingSettings) return;
+    if (uploadingCount > 0) {
+      showToast("Tunggu sebentar, gambar masih diproses...", "error");
+      return;
+    }
+
+    // Validasi manual agar tidak terblokir diam-diam di sub-tab yang tersembunyi
+    if (settings.brandName.trim().length < 2) {
+      setSettingSubTab("hero");
+      showToast("Nama Brand minimal 2 karakter (Tab 1: Identitas & Hero)", "error");
+      return;
+    }
+    if (settings.heroTitle.trim().length < 5) {
+      setSettingSubTab("hero");
+      showToast("Judul Besar Hero minimal 5 karakter (Tab 1: Identitas & Hero)", "error");
+      return;
+    }
+    if (settings.heroSubtitle.trim().length < 5) {
+      setSettingSubTab("hero");
+      showToast("Subjudul Hero minimal 5 karakter (Tab 1: Identitas & Hero)", "error");
+      return;
+    }
+    if (settings.aboutText.trim().length < 10) {
+      setSettingSubTab("about");
+      showToast("Paragraf Tentang Kami minimal 10 karakter (Tab 3: Tentang & Sistem)", "error");
+      return;
+    }
+    if (settings.aboutImageUrl.trim().length < 5) {
+      setSettingSubTab("about");
+      showToast("Foto Tentang Kami wajib diisi (Tab 3: Tentang & Sistem)", "error");
+      return;
+    }
+    if (settings.paymentBankInfo.trim().length < 5) {
+      setSettingSubTab("payment");
+      showToast("Informasi Rekening wajib diisi (Tab 4: Pembayaran & Kontak)", "error");
+      return;
+    }
+    if (settings.whatsappAdmin.trim().length < 8) {
+      setSettingSubTab("payment");
+      showToast("Nomor WhatsApp Admin minimal 8 digit (Tab 4: Pembayaran & Kontak)", "error");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.contactEmail.trim())) {
+      setSettingSubTab("payment");
+      showToast("Format Email Kontak tidak valid (Tab 4: Pembayaran & Kontak)", "error");
+      return;
+    }
+
     setSavingSettings(true);
     try {
+      const payload: SiteSetting = {
+        ...settings,
+        brandName: settings.brandName.trim(),
+        heroTitle: settings.heroTitle.trim(),
+        heroSubtitle: settings.heroSubtitle.trim(),
+        aboutText: settings.aboutText.trim(),
+        paymentBankInfo: settings.paymentBankInfo.trim(),
+        whatsappAdmin: settings.whatsappAdmin.trim(),
+        contactEmail: settings.contactEmail.trim(),
+        heroImagesJson: JSON.stringify(heroCards),
+        folderCardsJson: JSON.stringify(folderCards),
+      };
+
       const res = await fetch("/api/admin/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...settings,
-          heroImagesJson: JSON.stringify(heroCards),
-          folderCardsJson: JSON.stringify(folderCards),
-        }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) {
         showToast(json.error || "Gagal menyimpan pengaturan", "error");
         return;
       }
+      if (json.setting) {
+        setSettings(json.setting);
+        setHeroCards(parseHeroCards(json.setting.heroImagesJson));
+        setFolderCards(parseFolderCards(json.setting.folderCardsJson));
+      }
       showToast("Semua pengaturan berhasil disimpan ke Supabase!");
-      loadAll();
     } catch {
       showToast("Koneksi gagal saat menyimpan pengaturan", "error");
     } finally {
@@ -490,63 +742,106 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
     onDone: (dataUrl: string) => void
   ) => {
     if (!file) return;
+    setUploadingCount((c) => c + 1);
     try {
-      const dataUrl = await compressImageToDataUrl(file, 850, 0.8);
+      const dataUrl = await compressImageToDataUrl(file, 640, 0.7);
       onDone(dataUrl);
-      showToast("Gambar berhasil dimuat!");
+      showToast("Gambar siap! Klik Simpan untuk menyimpan ke Supabase.");
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : "Gagal memproses gambar",
         "error"
       );
+    } finally {
+      setUploadingCount((c) => Math.max(0, c - 1));
     }
   };
 
   const handleLogout = async () => {
-    await fetch("/api/admin/logout", { method: "POST" });
-    router.push("/admin/login");
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await fetch("/api/admin/logout", { method: "POST" });
+      router.push("/admin/login");
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   const openModuleManager = async (product: AdminProduct) => {
     setManagingProduct(product);
-    const res = await fetch(`/api/admin/modules?productId=${product.id}`);
-    const json = await res.json();
-    setProductModules(json.modules || []);
+    setLoadingModules(true);
+    try {
+      const res = await fetch(`/api/admin/modules?productId=${product.id}`);
+      const json = await res.json();
+      setProductModules(json.modules || []);
+    } catch {
+      showToast("Gagal memuat modul produk", "error");
+    } finally {
+      setLoadingModules(false);
+    }
   };
 
   const handleAddModule = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!managingProduct) return;
-    const res = await fetch("/api/admin/modules", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        productId: managingProduct.id,
-        ...modForm,
-        sortOrder: productModules.length + 1,
-      }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      showToast(json.error || "Gagal menambah modul", "error");
+    if (!managingProduct || savingModule) return;
+    if (modForm.title.trim().length < 2) {
+      showToast("Judul modul minimal 2 karakter", "error");
       return;
     }
-    showToast("Modul interaktif ditambahkan!");
-    setModForm((f) => ({
-      ...f,
-      title: "",
-      description: "",
-      contentData: "",
-      fileUrl: "",
-    }));
-    openModuleManager(managingProduct);
+    setSavingModule(true);
+    try {
+      const res = await fetch("/api/admin/modules", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productId: managingProduct.id,
+          ...modForm,
+          title: modForm.title.trim(),
+          sortOrder: productModules.length + 1,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Gagal menambah modul", "error");
+        return;
+      }
+      if (json.module) {
+        setProductModules((prev) => [...prev, json.module]);
+      }
+      showToast("Modul interaktif ditambahkan!");
+      setModForm((f) => ({
+        ...f,
+        title: "",
+        description: "",
+        contentData: "",
+        fileUrl: "",
+      }));
+    } catch {
+      showToast("Koneksi gagal saat menambah modul", "error");
+    } finally {
+      setSavingModule(false);
+    }
   };
 
   const handleDeleteModule = async (id: string) => {
-    if (!managingProduct) return;
-    await fetch(`/api/admin/modules?id=${id}`, { method: "DELETE" });
-    showToast("Modul dihapus");
-    openModuleManager(managingProduct);
+    if (!managingProduct || busyModuleId) return;
+    setBusyModuleId(id);
+    try {
+      const res = await fetch(`/api/admin/modules?id=${id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        showToast("Gagal menghapus modul", "error");
+        return;
+      }
+      setProductModules((prev) => prev.filter((m) => m.id !== id));
+      showToast("Modul dihapus");
+    } catch {
+      showToast("Koneksi gagal saat menghapus modul", "error");
+    } finally {
+      setBusyModuleId(null);
+    }
   };
 
   const copyTokenLink = (token: string) => {
@@ -554,8 +849,6 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
     navigator.clipboard?.writeText(url);
     showToast("Link Ruang Token disalin! Siap kirim ke WhatsApp pembeli.");
   };
-
-  const unreadMessages = messages.filter((m) => !m.isRead).length;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -567,7 +860,18 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
             </h1>
             <p className="text-xs text-[var(--ink-muted)]">{adminEmail}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={refreshAll}
+              disabled={refreshing}
+              className="neo-btn inline-flex items-center gap-1.5 bg-[var(--surface)] px-3 py-1.5 text-xs font-bold disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+              />
+              {refreshing ? "Menyegarkan..." : "Segarkan"}
+            </button>
             <Link
               href="/"
               className="neo-btn inline-flex items-center gap-1.5 bg-[var(--surface-2)] px-3 py-1.5 text-xs font-bold"
@@ -578,10 +882,11 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
             <button
               type="button"
               onClick={handleLogout}
-              className="neo-btn inline-flex items-center gap-1.5 bg-[var(--surface)] px-3 py-1.5 text-xs font-bold text-[var(--danger)]"
+              disabled={loggingOut}
+              className="neo-btn inline-flex items-center gap-1.5 bg-[var(--surface)] px-3 py-1.5 text-xs font-bold text-[var(--danger)] disabled:opacity-60"
             >
               <LogOut className="h-4 w-4" />
-              Keluar
+              {loggingOut ? "Keluar..." : "Keluar"}
             </button>
           </div>
         </div>
@@ -686,94 +991,105 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
           </button>
         </div>
 
-        {loading ? (
-          <div className="neo-box h-48 animate-pulse bg-[var(--surface-2)]" />
-        ) : tab === "orders" ? (
+        {/* TAB: ORDERS */}
+        {tab === "orders" && (
           <section className="space-y-3">
             {orders.length === 0 ? (
               <div className="neo-box p-8 text-center">
                 <p className="font-bold">Belum ada pesanan masuk</p>
               </div>
             ) : (
-              orders.map((ord) => (
-                <div
-                  key={ord.id}
-                  className="neo-box-sm flex flex-col md:flex-row md:items-center justify-between gap-4 p-4"
-                >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold">{ord.orderCode}</span>
-                      <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 text-xs font-bold uppercase">
-                        {ord.paymentStatus}
-                      </span>
-                      <span className="text-xs text-[var(--ink-muted)]">
-                        {formatTanggal(ord.createdAt)}
-                      </span>
-                    </div>
-                    <p className="text-sm font-medium">
-                      {ord.buyerName} ({ord.buyerEmail} · {ord.buyerWhatsapp})
-                    </p>
-                    <p className="text-xs text-[var(--ink-muted)]">
-                      Item: {ord.items.map((i) => i.titleSnapshot).join(", ")}
-                    </p>
-                    {ord.proofUrl && (
-                      <p className="text-xs font-bold text-[var(--ink)]">
-                        Bukti: {ord.proofUrl}
+              orders.map((ord) => {
+                const isBusy = busyOrderId === ord.id;
+                return (
+                  <div
+                    key={ord.id}
+                    className="neo-box-sm flex flex-col md:flex-row md:items-center justify-between gap-4 p-4"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold">{ord.orderCode}</span>
+                        <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 text-xs font-bold uppercase">
+                          {ord.paymentStatus}
+                        </span>
+                        <span className="text-xs text-[var(--ink-muted)]">
+                          {formatTanggal(ord.createdAt)}
+                        </span>
+                      </div>
+                      <p className="text-sm font-medium">
+                        {ord.buyerName} ({ord.buyerEmail} · {ord.buyerWhatsapp})
                       </p>
-                    )}
-                  </div>
+                      <p className="text-xs text-[var(--ink-muted)]">
+                        Item: {ord.items.map((i) => i.titleSnapshot).join(", ")}
+                      </p>
+                      {ord.proofUrl && (
+                        <p className="text-xs font-bold text-[var(--ink)]">
+                          Bukti: {ord.proofUrl}
+                        </p>
+                      )}
+                    </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="mr-2 text-base font-bold tabular-nums">
-                      {formatRupiah(ord.totalAmount)}
-                    </span>
-                    {ord.paymentStatus !== "paid" && (
-                      <button
-                        type="button"
-                        onClick={() => handleOrderAction(ord.id, "approve")}
-                        className="neo-btn inline-flex items-center gap-1 bg-[#86efac] px-3 py-1.5 text-xs font-bold text-[#111111]"
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="mr-2 text-base font-bold tabular-nums">
+                        {formatRupiah(ord.totalAmount)}
+                      </span>
+                      {ord.paymentStatus !== "paid" && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleOrderAction(ord.id, "approve")}
+                          className="neo-btn inline-flex items-center gap-1 bg-[#86efac] px-3 py-1.5 text-xs font-bold text-[#111111] disabled:opacity-60"
+                        >
+                          {isBusy ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                          )}
+                          {isBusy ? "Memproses..." : "Setujui Lunas"}
+                        </button>
+                      )}
+                      {ord.paymentStatus === "pending" && (
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleOrderAction(ord.id, "cancel")}
+                          className="neo-btn inline-flex items-center gap-1 bg-[var(--surface)] px-3 py-1.5 text-xs font-bold text-[var(--danger)] disabled:opacity-60"
+                        >
+                          <XCircle className="h-3.5 w-3.5" />
+                          Batalkan
+                        </button>
+                      )}
+                      <Link
+                        href={`/akses/${ord.orderCode}?email=${encodeURIComponent(
+                          ord.buyerEmail
+                        )}`}
+                        target="_blank"
+                        className="neo-btn inline-flex items-center gap-1 bg-[var(--surface-2)] px-3 py-1.5 text-xs font-bold"
                       >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Setujui Lunas
-                      </button>
-                    )}
-                    {ord.paymentStatus === "pending" && (
-                      <button
-                        type="button"
-                        onClick={() => handleOrderAction(ord.id, "cancel")}
-                        className="neo-btn inline-flex items-center gap-1 bg-[var(--surface)] px-3 py-1.5 text-xs font-bold text-[var(--danger)]"
-                      >
-                        <XCircle className="h-3.5 w-3.5" />
-                        Batalkan
-                      </button>
-                    )}
-                    <Link
-                      href={`/akses/${ord.orderCode}?email=${encodeURIComponent(
-                        ord.buyerEmail
-                      )}`}
-                      target="_blank"
-                      className="neo-btn inline-flex items-center gap-1 bg-[var(--surface-2)] px-3 py-1.5 text-xs font-bold"
-                    >
-                      Portal
-                      <ExternalLink className="h-3 w-3" />
-                    </Link>
-                    {ord.accessTokens?.[0]?.token && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          copyTokenLink(ord.accessTokens![0].token)
-                        }
-                        className="neo-btn inline-flex items-center gap-1 bg-[var(--kuning)] px-3 py-1.5 text-xs font-bold text-[#111111]"
-                      >
-                        Salin Link Token
-                      </button>
-                    )}
+                        Portal
+                        <ExternalLink className="h-3 w-3" />
+                      </Link>
+                      {ord.accessTokens?.[0]?.token && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyTokenLink(ord.accessTokens![0].token)
+                          }
+                          className="neo-btn inline-flex items-center gap-1 bg-[var(--kuning)] px-3 py-1.5 text-xs font-bold text-[#111111]"
+                        >
+                          Salin Link Token
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </section>
-        ) : tab === "products" ? (
+        )}
+
+        {/* TAB: PRODUCTS */}
+        {tab === "products" && (
           <section className="space-y-4">
             <div className="flex justify-end">
               <button
@@ -790,11 +1106,14 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
 
             {showProductForm && (
               <form
+                noValidate
                 onSubmit={handleSaveProduct}
                 className="neo-box p-5 space-y-4"
               >
                 <h2 className="text-lg font-bold">
-                  {editingProductId ? "Edit Produk Digital" : "Tambah Produk Digital"}
+                  {editingProductId
+                    ? "Edit Produk Digital"
+                    : "Tambah Produk Digital"}
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -802,7 +1121,6 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                       Judul Produk
                     </label>
                     <input
-                      required
                       value={form.title}
                       onChange={(e) => {
                         const title = e.target.value;
@@ -818,9 +1136,10 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Slug URL</label>
+                    <label className="block text-xs font-bold mb-1">
+                      Slug URL
+                    </label>
                     <input
-                      required
                       value={form.slug}
                       onChange={(e) =>
                         setForm((f) => ({ ...f, slug: e.target.value }))
@@ -829,7 +1148,9 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold mb-1">Kategori</label>
+                    <label className="block text-xs font-bold mb-1">
+                      Kategori
+                    </label>
                     <select
                       value={form.categoryId}
                       onChange={(e) =>
@@ -849,7 +1170,6 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                       Format File (PDF, Canva, Sheets, Video)
                     </label>
                     <input
-                      required
                       value={form.fileType}
                       onChange={(e) =>
                         setForm((f) => ({ ...f, fileType: e.target.value }))
@@ -863,7 +1183,6 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                     </label>
                     <input
                       type="number"
-                      required
                       value={form.price}
                       onChange={(e) =>
                         setForm((f) => ({ ...f, price: e.target.value }))
@@ -892,7 +1211,6 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                   </label>
                   <input
                     type="url"
-                    required
                     value={form.secretFileUrl}
                     onChange={(e) =>
                       setForm((f) => ({ ...f, secretFileUrl: e.target.value }))
@@ -917,20 +1235,23 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                     <div className="flex-1 w-full space-y-2">
                       <label className="neo-btn inline-flex cursor-pointer items-center gap-1.5 bg-[var(--langit)] px-3 py-1.5 text-xs font-bold text-[#111111]">
                         <Upload className="h-3.5 w-3.5" />
-                        Upload Gambar dari Perangkat
+                        {uploadingCount > 0
+                          ? "Memproses gambar..."
+                          : "Upload Gambar dari Perangkat"}
                         <input
                           type="file"
                           accept="image/*"
                           className="hidden"
-                          onChange={(e) =>
-                            handleUploadImage(e.target.files?.[0], (url) =>
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            handleUploadImage(file, (url) =>
                               setForm((f) => ({ ...f, coverUrl: url }))
-                            )
-                          }
+                            );
+                          }}
                         />
                       </label>
                       <input
-                        required
                         value={form.coverUrl}
                         onChange={(e) =>
                           setForm((f) => ({ ...f, coverUrl: e.target.value }))
@@ -961,7 +1282,6 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                     Deskripsi Produk
                   </label>
                   <textarea
-                    required
                     rows={3}
                     value={form.description}
                     onChange={(e) =>
@@ -971,12 +1291,20 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                   />
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="submit"
-                    className="neo-btn bg-[var(--kuning)] px-5 py-2.5 text-sm font-bold text-[#111111]"
+                    disabled={savingProduct || uploadingCount > 0}
+                    className="neo-btn inline-flex items-center gap-1.5 bg-[var(--kuning)] px-5 py-2.5 text-sm font-bold text-[#111111] disabled:opacity-60"
                   >
-                    {editingProductId ? "Simpan Perubahan" : "Simpan Produk"}
+                    {savingProduct && (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    )}
+                    {savingProduct
+                      ? "Menyimpan..."
+                      : editingProductId
+                      ? "Simpan Perubahan"
+                      : "Simpan Produk"}
                   </button>
                   <button
                     type="button"
@@ -990,66 +1318,75 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
             )}
 
             <div className="space-y-3">
-              {products.map((p) => (
-                <div
-                  key={p.id}
-                  className="neo-box-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold">{p.title}</span>
-                      <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 text-xs font-bold">
-                        {p.fileType}
-                      </span>
+              {products.map((p) => {
+                const isBusy = busyProductId === p.id;
+                return (
+                  <div
+                    key={p.id}
+                    className="neo-box-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold">{p.title}</span>
+                        <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 text-xs font-bold">
+                          {p.fileType}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[var(--ink-muted)] mt-1 truncate">
+                        Harga: {formatRupiah(p.discountPrice ?? p.price)} · Gudang:{" "}
+                        <span className="underline">{p.secretFileUrl}</span>
+                      </p>
                     </div>
-                    <p className="text-xs text-[var(--ink-muted)] mt-1 truncate">
-                      Harga: {formatRupiah(p.discountPrice ?? p.price)} · Gudang:{" "}
-                      <span className="underline">{p.secretFileUrl}</span>
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openModuleManager(p)}
+                        className="neo-btn inline-flex items-center gap-1 bg-[var(--langit)] px-3 py-1.5 text-xs font-bold text-[#111111]"
+                      >
+                        Kelola Modul
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEditProduct(p)}
+                        className="neo-btn inline-flex items-center gap-1 bg-[var(--surface-2)] px-3 py-1.5 text-xs font-bold"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleToggleProduct(p.id, p.isActive)}
+                        className={`neo-btn px-3 py-1.5 text-xs font-bold disabled:opacity-60 ${
+                          p.isActive
+                            ? "bg-[#86efac] text-[#111111]"
+                            : "bg-[var(--surface-2)]"
+                        }`}
+                      >
+                        {isBusy
+                          ? "..."
+                          : p.isActive
+                          ? "Aktif"
+                          : "Disembunyikan"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleDeleteProduct(p.id, p.title)}
+                        aria-label={`Hapus ${p.title}`}
+                        className="neo-btn inline-flex items-center gap-1 bg-[var(--surface)] px-2.5 py-1.5 text-xs font-bold text-[var(--danger)] disabled:opacity-60"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => openModuleManager(p)}
-                      className="neo-btn inline-flex items-center gap-1 bg-[var(--langit)] px-3 py-1.5 text-xs font-bold text-[#111111]"
-                    >
-                      Kelola Modul
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openEditProduct(p)}
-                      className="neo-btn inline-flex items-center gap-1 bg-[var(--surface-2)] px-3 py-1.5 text-xs font-bold"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleProduct(p.id, p.isActive)}
-                      className={`neo-btn px-3 py-1.5 text-xs font-bold ${
-                        p.isActive
-                          ? "bg-[#86efac] text-[#111111]"
-                          : "bg-[var(--surface-2)]"
-                      }`}
-                    >
-                      {p.isActive ? "Aktif" : "Disembunyikan"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteProduct(p.id, p.title)}
-                      aria-label={`Hapus ${p.title}`}
-                      className="neo-btn inline-flex items-center gap-1 bg-[var(--surface)] px-2.5 py-1.5 text-xs font-bold text-[var(--danger)]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             {managingProduct && (
               <div className="neo-box p-5 space-y-4 mt-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-lg font-bold">
                       Kelola Modul Interaktif: {managingProduct.title}
@@ -1067,39 +1404,52 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                   </button>
                 </div>
 
-                {productModules.length > 0 && (
-                  <div className="space-y-2">
-                    {productModules.map((m) => (
-                      <div
-                        key={m.id}
-                        className="neo-box-sm flex items-center justify-between gap-3 p-3 text-sm"
-                      >
-                        <div>
-                          <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-xs font-bold mr-2">
-                            {m.categoryLabel} ({m.moduleType})
-                          </span>
-                          <span className="font-bold">{m.title}</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteModule(m.id)}
-                          className="neo-btn px-2.5 py-1 text-xs font-bold text-[var(--danger)]"
+                {loadingModules ? (
+                  <p className="text-xs font-bold text-[var(--ink-muted)]">
+                    Memuat daftar modul...
+                  </p>
+                ) : (
+                  productModules.length > 0 && (
+                    <div className="space-y-2">
+                      {productModules.map((m) => (
+                        <div
+                          key={m.id}
+                          className="neo-box-sm flex flex-wrap items-center justify-between gap-3 p-3 text-sm"
                         >
-                          Hapus
-                        </button>
-                      </div>
-                    ))}
-                  </div>
+                          <div>
+                            <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-xs font-bold mr-2">
+                              {m.categoryLabel} ({m.moduleType})
+                            </span>
+                            <span className="font-bold">{m.title}</span>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={busyModuleId === m.id}
+                            onClick={() => handleDeleteModule(m.id)}
+                            className="neo-btn px-2.5 py-1 text-xs font-bold text-[var(--danger)] disabled:opacity-60"
+                          >
+                            {busyModuleId === m.id ? "..." : "Hapus"}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )
                 )}
 
-                <form onSubmit={handleAddModule} className="space-y-3 border-t border-[var(--border)] pt-4">
+                <form
+                  noValidate
+                  onSubmit={handleAddModule}
+                  className="space-y-3 border-t border-[var(--border)] pt-4"
+                >
                   <p className="text-sm font-bold">Tambah Modul Baru</p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <input
-                      required
                       value={modForm.categoryLabel}
                       onChange={(e) =>
-                        setModForm((f) => ({ ...f, categoryLabel: e.target.value }))
+                        setModForm((f) => ({
+                          ...f,
+                          categoryLabel: e.target.value,
+                        }))
                       }
                       placeholder="Kategori (mis: Kartu Flash)"
                       className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
@@ -1117,7 +1467,6 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                       <option value="drive">File Google Drive</option>
                     </select>
                     <input
-                      required
                       value={modForm.title}
                       onChange={(e) =>
                         setModForm((f) => ({ ...f, title: e.target.value }))
@@ -1157,17 +1506,25 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                   />
                   <button
                     type="submit"
-                    className="neo-btn bg-[var(--daun)] px-4 py-2 text-xs font-bold text-[#111111]"
+                    disabled={savingModule}
+                    className="neo-btn inline-flex items-center gap-1.5 bg-[var(--daun)] px-4 py-2 text-xs font-bold text-[#111111] disabled:opacity-60"
                   >
-                    + Tambah Modul
+                    {savingModule && (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    )}
+                    {savingModule ? "Menambahkan..." : "+ Tambah Modul"}
                   </button>
                 </form>
               </div>
             )}
           </section>
-        ) : tab === "categories" ? (
+        )}
+
+        {/* TAB: CATEGORIES */}
+        {tab === "categories" && (
           <section className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
             <form
+              noValidate
               onSubmit={handleCreateCategory}
               className="md:col-span-5 neo-box p-5 space-y-4"
             >
@@ -1177,7 +1534,6 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                   Nama Kategori
                 </label>
                 <input
-                  required
                   value={catName}
                   onChange={(e) => {
                     const name = e.target.value;
@@ -1195,7 +1551,6 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
               <div>
                 <label className="block text-xs font-bold mb-1">Slug</label>
                 <input
-                  required
                   value={catSlug}
                   onChange={(e) => setCatSlug(e.target.value)}
                   placeholder="prompt-ai"
@@ -1204,9 +1559,13 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
               </div>
               <button
                 type="submit"
-                className="neo-btn bg-[var(--daun)] px-4 py-2 text-sm font-bold text-[#111111]"
+                disabled={savingCategory}
+                className="neo-btn inline-flex items-center gap-1.5 bg-[var(--daun)] px-4 py-2 text-sm font-bold text-[#111111] disabled:opacity-60"
               >
-                Tambah Kategori
+                {savingCategory && (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                )}
+                {savingCategory ? "Menambah..." : "Tambah Kategori"}
               </button>
             </form>
 
@@ -1224,139 +1583,27 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                   </div>
                   <button
                     type="button"
+                    disabled={busyCategoryId === cat.id}
                     onClick={() => handleDeleteCategory(cat.id)}
-                    className="neo-btn inline-flex items-center gap-1 bg-[var(--surface)] px-3 py-1.5 text-xs font-bold text-[var(--danger)]"
+                    className="neo-btn inline-flex items-center gap-1 bg-[var(--surface)] px-3 py-1.5 text-xs font-bold text-[var(--danger)] disabled:opacity-60"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Hapus
+                    {busyCategoryId === cat.id ? "..." : "Hapus"}
                   </button>
                 </div>
               ))}
             </div>
-
-            {managingProduct && (
-              <div className="neo-box p-5 space-y-4 mt-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="text-lg font-bold">
-                      Kelola Modul Interaktif: {managingProduct.title}
-                    </h3>
-                    <p className="text-xs text-[var(--ink-muted)]">
-                      Susun isi produk per kategori (misal: Paket Worksheet, Kartu Flash, Panduan) agar tampil menarik di Ruang Token.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setManagingProduct(null)}
-                    className="neo-btn bg-[var(--surface-2)] px-3 py-1.5 text-xs font-bold"
-                  >
-                    Tutup
-                  </button>
-                </div>
-
-                {productModules.length > 0 && (
-                  <div className="space-y-2">
-                    {productModules.map((m) => (
-                      <div
-                        key={m.id}
-                        className="neo-box-sm flex items-center justify-between gap-3 p-3 text-sm"
-                      >
-                        <div>
-                          <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-xs font-bold mr-2">
-                            {m.categoryLabel} ({m.moduleType})
-                          </span>
-                          <span className="font-bold">{m.title}</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteModule(m.id)}
-                          className="neo-btn px-2.5 py-1 text-xs font-bold text-[var(--danger)]"
-                        >
-                          Hapus
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <form onSubmit={handleAddModule} className="space-y-3 border-t border-[var(--border)] pt-4">
-                  <p className="text-sm font-bold">Tambah Modul Baru</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <input
-                      required
-                      value={modForm.categoryLabel}
-                      onChange={(e) =>
-                        setModForm((f) => ({ ...f, categoryLabel: e.target.value }))
-                      }
-                      placeholder="Kategori (mis: Kartu Flash)"
-                      className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                    />
-                    <select
-                      value={modForm.moduleType}
-                      onChange={(e) =>
-                        setModForm((f) => ({ ...f, moduleType: e.target.value }))
-                      }
-                      className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                    >
-                      <option value="worksheet">Worksheet / Lembar Kerja</option>
-                      <option value="flashcard">Kartu Flash Interaktif</option>
-                      <option value="ebook">E-Book / Panduan</option>
-                      <option value="drive">File Google Drive</option>
-                    </select>
-                    <input
-                      required
-                      value={modForm.title}
-                      onChange={(e) =>
-                        setModForm((f) => ({ ...f, title: e.target.value }))
-                      }
-                      placeholder="Judul Modul"
-                      className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <input
-                    value={modForm.description}
-                    onChange={(e) =>
-                      setModForm((f) => ({ ...f, description: e.target.value }))
-                    }
-                    placeholder="Deskripsi singkat modul (opsional)"
-                    className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                  />
-                  <textarea
-                    rows={3}
-                    value={modForm.contentData}
-                    onChange={(e) =>
-                      setModForm((f) => ({ ...f, contentData: e.target.value }))
-                    }
-                    placeholder={
-                      modForm.moduleType === "flashcard"
-                        ? "Isi kartu per baris dengan format: Sisi Depan | Sisi Belakang"
-                        : "Catatan materi / panduan pemakaian (opsional)"
-                    }
-                    className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                  />
-                  <input
-                    value={modForm.fileUrl}
-                    onChange={(e) =>
-                      setModForm((f) => ({ ...f, fileUrl: e.target.value }))
-                    }
-                    placeholder="Link Google Drive / PDF khusus modul ini (opsional)"
-                    className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                  />
-                  <button
-                    type="submit"
-                    className="neo-btn bg-[var(--daun)] px-4 py-2 text-xs font-bold text-[#111111]"
-                  >
-                    + Tambah Modul
-                  </button>
-                </form>
-              </div>
-            )}
           </section>
-        ) : tab === "messages" ? (
+        )}
+
+        {/* TAB: MESSAGES */}
+        {tab === "messages" && (
           <section className="space-y-3">
             {messages.length === 0 ? (
               <div className="neo-box p-8 text-center">
-                <p className="font-bold">Belum ada pesan masuk dari pengunjung</p>
+                <p className="font-bold">
+                  Belum ada pesan masuk dari pengunjung
+                </p>
               </div>
             ) : (
               messages.map((m) => (
@@ -1367,7 +1614,7 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold">{m.name}</span>
                       <span className="text-xs text-[var(--ink-muted)]">
                         ({m.email})
@@ -1384,29 +1631,53 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                   {!m.isRead && (
                     <button
                       type="button"
+                      disabled={busyMessageId === m.id}
                       onClick={() => handleMarkMessageRead(m.id)}
-                      className="neo-btn bg-[var(--daun)] px-3 py-1 text-xs font-bold text-[#111111]"
+                      className="neo-btn bg-[var(--daun)] px-3 py-1 text-xs font-bold text-[#111111] disabled:opacity-60"
                     >
-                      Tandai Sudah Dibaca
+                      {busyMessageId === m.id
+                        ? "Memproses..."
+                        : "Tandai Sudah Dibaca"}
                     </button>
                   )}
                 </div>
               ))
             )}
           </section>
-        ) : (
+        )}
+
+        {/* TAB: SETTINGS */}
+        {tab === "settings" && (
           <section>
             <form
+              noValidate
               onSubmit={handleSaveSettings}
               className="neo-box p-5 sm:p-6 space-y-6 max-w-4xl"
             >
-              <div>
-                <h2 className="text-lg font-bold">
-                  Pengaturan Toko, Teks Website &amp; Gambar
-                </h2>
-                <p className="text-xs text-[var(--ink-muted)]">
-                  Pilih kategori pengaturan di bawah ini, ubah sesuai keinginanmu, lalu klik Simpan di bagian bawah.
-                </p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold">
+                    Pengaturan Toko, Teks Website &amp; Gambar
+                  </h2>
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    Pilih kategori di bawah, ubah sesuai keinginanmu, lalu klik
+                    Simpan sekali saja.
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  disabled={savingSettings || uploadingCount > 0}
+                  className="neo-btn inline-flex items-center gap-1.5 bg-[var(--kuning)] px-4 py-2 text-xs font-bold text-[#111111] disabled:opacity-60"
+                >
+                  {savingSettings && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  )}
+                  {uploadingCount > 0
+                    ? "Memproses gambar..."
+                    : savingSettings
+                    ? "Menyimpan..."
+                    : "Simpan Pengaturan"}
+                </button>
               </div>
 
               {/* Sub-Kategori Pengaturan */}
@@ -1437,366 +1708,389 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
               </div>
 
               {/* Bagian 1: Identitas & Hero */}
-              <div
-                className={`space-y-4 ${
-                  settingSubTab === "hero" ? "block" : "hidden"
-                }`}
-              >
-                <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--ink-muted)]">
-                  1. Identitas &amp; Bagian Atas (Hero)
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {settingSubTab === "hero" && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold mb-1">
+                        Nama Brand Toko
+                      </label>
+                      <input
+                        value={settings.brandName}
+                        onChange={(e) =>
+                          setSettings((s) => ({
+                            ...s,
+                            brandName: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">
+                        Teks Footer (Slogan Bawah)
+                      </label>
+                      <input
+                        value={settings.footerText}
+                        onChange={(e) =>
+                          setSettings((s) => ({
+                            ...s,
+                            footerText: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </div>
+
                   <div>
                     <label className="block text-xs font-bold mb-1">
-                      Nama Brand Toko
+                      Judul Besar Hero
                     </label>
                     <input
-                      required
-                      value={settings.brandName}
+                      value={settings.heroTitle}
                       onChange={(e) =>
-                        setSettings((s) => ({ ...s, brandName: e.target.value }))
+                        setSettings((s) => ({
+                          ...s,
+                          heroTitle: e.target.value,
+                        }))
                       }
                       className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
                     />
                   </div>
+
                   <div>
                     <label className="block text-xs font-bold mb-1">
-                      Teks Footer (Slogan Bawah)
+                      Subjudul Hero
                     </label>
-                    <input
-                      required
-                      value={settings.footerText}
+                    <textarea
+                      rows={2}
+                      value={settings.heroSubtitle}
                       onChange={(e) =>
-                        setSettings((s) => ({ ...s, footerText: e.target.value }))
+                        setSettings((s) => ({
+                          ...s,
+                          heroSubtitle: e.target.value,
+                        }))
                       }
                       className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
                     />
                   </div>
-                </div>
 
-                <div>
-                  <label className="block text-xs font-bold mb-1">
-                    Judul Besar Hero
-                  </label>
-                  <input
-                    required
-                    value={settings.heroTitle}
-                    onChange={(e) =>
-                      setSettings((s) => ({ ...s, heroTitle: e.target.value }))
-                    }
-                    className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold mb-1">
-                    Subjudul Hero
-                  </label>
-                  <textarea
-                    rows={2}
-                    required
-                    value={settings.heroSubtitle}
-                    onChange={(e) =>
-                      setSettings((s) => ({ ...s, heroSubtitle: e.target.value }))
-                    }
-                    className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                  />
-                </div>
-
-                {/* 5 Kartu Gambar Kolase Hero */}
-                <div className="space-y-2">
-                  <p className="text-xs font-bold">
-                    5 Kartu Gambar Kolase di Halaman Utama
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {heroCards.map((card, i) => (
-                      <div
-                        key={i}
-                        className="neo-box-sm p-3 space-y-2"
-                      >
-                        <div className="flex items-center gap-2">
-                          <img
-                            src={card.imageUrl}
-                            alt={card.label}
-                            className="h-12 w-12 rounded-[8px] object-cover border border-[var(--border)] shrink-0"
-                          />
-                          <div className="flex-1 min-w-0">
+                  {/* 5 Kartu Gambar Kolase Hero */}
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold">
+                      5 Kartu Gambar Kolase di Halaman Utama
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {heroCards.map((card, i) => (
+                        <div key={i} className="neo-box-sm p-3 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <img
+                              src={card.imageUrl}
+                              alt={card.label}
+                              className="h-12 w-12 rounded-[8px] object-cover border border-[var(--border)] shrink-0"
+                            />
+                            <div className="flex-1 min-w-0 space-y-1">
+                              <input
+                                value={card.label}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setHeroCards((prev) =>
+                                    prev.map((c, idx) =>
+                                      idx === i ? { ...c, label: val } : c
+                                    )
+                                  );
+                                }}
+                                placeholder="Label kartu"
+                                className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-bold"
+                              />
+                              {(i === 1 || i === 3) && (
+                                <input
+                                  value={card.sub}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setHeroCards((prev) =>
+                                      prev.map((c, idx) =>
+                                        idx === i ? { ...c, sub: val } : c
+                                      )
+                                    );
+                                  }}
+                                  placeholder="Teks kecil (opsional)"
+                                  className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[11px]"
+                                />
+                              )}
+                            </div>
+                          </div>
+                          <label className="neo-btn inline-flex cursor-pointer items-center gap-1 bg-[var(--surface-2)] px-2.5 py-1 text-[11px] font-bold">
+                            <Upload className="h-3 w-3" />
+                            Ganti Gambar #{i + 1}
                             <input
-                              value={card.label}
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
                               onChange={(e) => {
-                                const val = e.target.value;
-                                setHeroCards((prev) =>
-                                  prev.map((c, idx) =>
-                                    idx === i ? { ...c, label: val } : c
+                                const file = e.target.files?.[0];
+                                e.target.value = "";
+                                handleUploadImage(file, (url) =>
+                                  setHeroCards((prev) =>
+                                    prev.map((c, idx) =>
+                                      idx === i ? { ...c, imageUrl: url } : c
+                                    )
                                   )
                                 );
                               }}
-                              placeholder="Label kartu"
-                              className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-xs font-bold"
+                            />
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Bagian 2: Kartu Kategori (Sticky Folders) */}
+              {settingSubTab === "folders" && (
+                <div className="space-y-4">
+                  <p className="text-xs text-[var(--ink-muted)]">
+                    Ini adalah 3 kartu folder bertumpuk di halaman utama. Ubah
+                    judul, teks, dan gambarnya di sini.
+                  </p>
+                  <div className="space-y-4">
+                    {folderCards.map((fc, i) => (
+                      <div key={i} className="neo-box-sm p-4 space-y-3">
+                        <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                          <img
+                            src={fc.imageUrl}
+                            alt={fc.title}
+                            className="h-16 w-24 rounded-[10px] object-cover border border-[var(--border)] shrink-0"
+                          />
+                          <div className="flex-1 w-full space-y-2">
+                            <input
+                              value={fc.title}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setFolderCards((prev) =>
+                                  prev.map((c, idx) =>
+                                    idx === i ? { ...c, title: val } : c
+                                  )
+                                );
+                              }}
+                              placeholder="Judul Folder"
+                              className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold"
+                            />
+                            <input
+                              value={fc.lead}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setFolderCards((prev) =>
+                                  prev.map((c, idx) =>
+                                    idx === i ? { ...c, lead: val } : c
+                                  )
+                                );
+                              }}
+                              placeholder="Kalimat singkat isi folder"
+                              className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs"
                             />
                           </div>
                         </div>
-                        <label className="neo-btn inline-flex cursor-pointer items-center gap-1 bg-[var(--surface-2)] px-2.5 py-1 text-[11px] font-bold">
-                          <Upload className="h-3 w-3" />
-                          Ganti Gambar #{i + 1}
+                        <label className="neo-btn inline-flex cursor-pointer items-center gap-1.5 bg-[var(--langit)] px-3 py-1.5 text-xs font-bold text-[#111111]">
+                          <Upload className="h-3.5 w-3.5" />
+                          Ganti Gambar Folder #{i + 1}
                           <input
                             type="file"
                             accept="image/*"
                             className="hidden"
-                            onChange={(e) =>
-                              handleUploadImage(e.target.files?.[0], (url) =>
-                                setHeroCards((prev) =>
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = "";
+                              handleUploadImage(file, (url) =>
+                                setFolderCards((prev) =>
                                   prev.map((c, idx) =>
                                     idx === i ? { ...c, imageUrl: url } : c
                                   )
                                 )
-                              )
-                            }
+                              );
+                            }}
                           />
                         </label>
                       </div>
                     ))}
                   </div>
                 </div>
-              </div>
-
-              {/* Bagian 2: Kartu Kategori (Sticky Folders) */}
-              <div
-                className={`space-y-4 ${
-                  settingSubTab === "folders" ? "block" : "hidden"
-                }`}
-              >
-                <p className="text-xs text-[var(--ink-muted)]">
-                  Ini adalah 3 kartu folder bertumpuk di bagian &ldquo;Empat rak utama di toko kami&rdquo;. Kamu bisa ubah judul, teks, dan gambarnya di sini.
-                </p>
-                <div className="space-y-4">
-                  {folderCards.map((fc, i) => (
-                    <div key={i} className="neo-box-sm p-4 space-y-3">
-                      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-                        <img
-                          src={fc.imageUrl}
-                          alt={fc.title}
-                          className="h-16 w-24 rounded-[10px] object-cover border border-[var(--border)] shrink-0"
-                        />
-                        <div className="flex-1 w-full space-y-2">
-                          <input
-                            value={fc.title}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setFolderCards((prev) =>
-                                prev.map((c, idx) =>
-                                  idx === i ? { ...c, title: val } : c
-                                )
-                              );
-                            }}
-                            placeholder="Judul Folder"
-                            className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold"
-                          />
-                          <input
-                            value={fc.lead}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setFolderCards((prev) =>
-                                prev.map((c, idx) =>
-                                  idx === i ? { ...c, lead: val } : c
-                                )
-                              );
-                            }}
-                            placeholder="Kalimat singkat isi folder"
-                            className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs"
-                          />
-                        </div>
-                      </div>
-                      <label className="neo-btn inline-flex cursor-pointer items-center gap-1.5 bg-[var(--langit)] px-3 py-1.5 text-xs font-bold text-[#111111]">
-                        <Upload className="h-3.5 w-3.5" />
-                        Ganti Gambar Folder #{i + 1}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) =>
-                            handleUploadImage(e.target.files?.[0], (url) =>
-                              setFolderCards((prev) =>
-                                prev.map((c, idx) =>
-                                  idx === i ? { ...c, imageUrl: url } : c
-                                )
-                              )
-                            )
-                          }
-                        />
-                      </label>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              )}
 
               {/* Bagian 3: Tentang Kami & Sistem */}
-              <div
-                className={`space-y-4 ${
-                  settingSubTab === "about" ? "block" : "hidden"
-                }`}
-              >
-                <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--ink-muted)]">
-                  2. Bagian Tentang Kami &amp; Sistem Akses
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {settingSubTab === "about" && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold mb-1">
+                        Tag Tentang Kami
+                      </label>
+                      <input
+                        value={settings.aboutTag}
+                        onChange={(e) =>
+                          setSettings((s) => ({
+                            ...s,
+                            aboutTag: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">
+                        Gambar Bagian Tentang Kami
+                      </label>
+                      <div className="flex items-center gap-2">
+                        {settings.aboutImageUrl && (
+                          <img
+                            src={settings.aboutImageUrl}
+                            alt="Preview tentang"
+                            className="h-10 w-10 rounded-[8px] object-cover border border-[var(--border)]"
+                          />
+                        )}
+                        <label className="neo-btn inline-flex cursor-pointer items-center gap-1 bg-[var(--langit)] px-3 py-1.5 text-xs font-bold text-[#111111]">
+                          <Upload className="h-3.5 w-3.5" />
+                          Upload Foto
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = "";
+                              handleUploadImage(file, (url) =>
+                                setSettings((s) => ({
+                                  ...s,
+                                  aboutImageUrl: url,
+                                }))
+                              );
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
                   <div>
                     <label className="block text-xs font-bold mb-1">
-                      Tag Tentang Kami
+                      Paragraf Tentang Kami
                     </label>
-                    <input
-                      value={settings.aboutTag}
+                    <textarea
+                      rows={3}
+                      value={settings.aboutText}
                       onChange={(e) =>
-                        setSettings((s) => ({ ...s, aboutTag: e.target.value }))
+                        setSettings((s) => ({
+                          ...s,
+                          aboutText: e.target.value,
+                        }))
                       }
                       className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold mb-1">
-                      Gambar Bagian Tentang Kami
-                    </label>
-                    <div className="flex items-center gap-2">
-                      {settings.aboutImageUrl && (
-                        <img
-                          src={settings.aboutImageUrl}
-                          alt="Preview tentang"
-                          className="h-10 w-10 rounded-[8px] object-cover border border-[var(--border)]"
-                        />
-                      )}
-                      <label className="neo-btn inline-flex cursor-pointer items-center gap-1 bg-[var(--langit)] px-3 py-1.5 text-xs font-bold text-[#111111]">
-                        <Upload className="h-3.5 w-3.5" />
-                        Upload Foto
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) =>
-                            handleUploadImage(e.target.files?.[0], (url) =>
-                              setSettings((s) => ({ ...s, aboutImageUrl: url }))
-                            )
-                          }
-                        />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold mb-1">
+                        Judul Panel Hijau (Sistem)
                       </label>
+                      <input
+                        value={settings.systemTitle}
+                        onChange={(e) =>
+                          setSettings((s) => ({
+                            ...s,
+                            systemTitle: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">
+                        Subjudul Panel Hijau
+                      </label>
+                      <input
+                        value={settings.systemSubtitle}
+                        onChange={(e) =>
+                          setSettings((s) => ({
+                            ...s,
+                            systemSubtitle: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                      />
                     </div>
                   </div>
                 </div>
-
-                <div>
-                  <label className="block text-xs font-bold mb-1">
-                    Paragraf Tentang Kami
-                  </label>
-                  <textarea
-                    rows={3}
-                    required
-                    value={settings.aboutText}
-                    onChange={(e) =>
-                      setSettings((s) => ({ ...s, aboutText: e.target.value }))
-                    }
-                    className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold mb-1">
-                      Judul Panel Hijau (Sistem)
-                    </label>
-                    <input
-                      value={settings.systemTitle}
-                      onChange={(e) =>
-                        setSettings((s) => ({ ...s, systemTitle: e.target.value }))
-                      }
-                      className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold mb-1">
-                      Subjudul Panel Hijau
-                    </label>
-                    <input
-                      value={settings.systemSubtitle}
-                      onChange={(e) =>
-                        setSettings((s) => ({
-                          ...s,
-                          systemSubtitle: e.target.value,
-                        }))
-                      }
-                      className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                    />
-                  </div>
-                </div>
-              </div>
+              )}
 
               {/* Bagian 4: Pembayaran & Kontak */}
-              <div
-                className={`space-y-4 ${
-                  settingSubTab === "payment" ? "block" : "hidden"
-                }`}
-              >
-                <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--ink-muted)]">
-                  3. Pembayaran &amp; Kontak
-                </h3>
-                <div>
-                  <label className="block text-xs font-bold mb-1">
-                    Informasi Rekening / Cara Bayar (Tampil di Portal Pembeli)
-                  </label>
-                  <textarea
-                    rows={2}
-                    required
-                    value={settings.paymentBankInfo}
-                    onChange={(e) =>
-                      setSettings((s) => ({
-                        ...s,
-                        paymentBankInfo: e.target.value,
-                      }))
-                    }
-                    className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                  />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {settingSubTab === "payment" && (
+                <div className="space-y-4">
                   <div>
                     <label className="block text-xs font-bold mb-1">
-                      Nomor WhatsApp Admin
+                      Informasi Rekening / Cara Bayar (Tampil di Portal Pembeli)
                     </label>
-                    <input
-                      required
-                      value={settings.whatsappAdmin}
+                    <textarea
+                      rows={2}
+                      value={settings.paymentBankInfo}
                       onChange={(e) =>
                         setSettings((s) => ({
                           ...s,
-                          whatsappAdmin: e.target.value,
+                          paymentBankInfo: e.target.value,
                         }))
                       }
                       className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold mb-1">
-                      Email Kontak Toko
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={settings.contactEmail}
-                      onChange={(e) =>
-                        setSettings((s) => ({
-                          ...s,
-                          contactEmail: e.target.value,
-                        }))
-                      }
-                      className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold mb-1">
+                        Nomor WhatsApp Admin
+                      </label>
+                      <input
+                        value={settings.whatsappAdmin}
+                        onChange={(e) =>
+                          setSettings((s) => ({
+                            ...s,
+                            whatsappAdmin: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">
+                        Email Kontak Toko
+                      </label>
+                      <input
+                        type="email"
+                        value={settings.contactEmail}
+                        onChange={(e) =>
+                          setSettings((s) => ({
+                            ...s,
+                            contactEmail: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               <button
                 type="submit"
-                disabled={savingSettings}
-                className="neo-btn bg-[var(--kuning)] px-6 py-3 text-sm font-bold text-[#111111] disabled:opacity-60"
+                disabled={savingSettings || uploadingCount > 0}
+                className="neo-btn inline-flex items-center gap-2 bg-[var(--kuning)] px-6 py-3 text-sm font-bold text-[#111111] disabled:opacity-60"
               >
-                {savingSettings
+                {savingSettings && (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                )}
+                {uploadingCount > 0
+                  ? "Memproses gambar..."
+                  : savingSettings
                   ? "Menyimpan ke Supabase..."
                   : "Simpan Semua Pengaturan"}
               </button>

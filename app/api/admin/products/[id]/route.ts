@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { getAdminSession } from "@/lib/auth";
 import { adminProductSchema } from "@/lib/validators";
+import { isMediaProxyUrl, toMediaUrl } from "@/lib/media";
 
 export async function PATCH(
   request: NextRequest,
@@ -21,9 +22,20 @@ export async function PATCH(
       const updated = await prisma.product.update({
         where: { id },
         data: { isActive: body.isActive },
+        include: { category: { select: { id: true, name: true, slug: true } } },
       });
       revalidatePath("/");
-      return NextResponse.json({ product: updated });
+      revalidatePath(`/produk/${updated.slug}`);
+      return NextResponse.json({
+        product: {
+          ...updated,
+          coverUrl: toMediaUrl(
+            updated.coverUrl,
+            `/api/media/product/${updated.id}`,
+            updated.updatedAt.getTime()
+          ),
+        },
+      });
     }
 
     const parsed = adminProductSchema.safeParse(body);
@@ -34,15 +46,33 @@ export async function PATCH(
       );
     }
 
+    let nextCoverUrl = parsed.data.coverUrl;
+    if (isMediaProxyUrl(nextCoverUrl)) {
+      const existing = await prisma.product.findUnique({
+        where: { id },
+        select: { coverUrl: true },
+      });
+      if (existing) nextCoverUrl = existing.coverUrl;
+    }
+
     const updated = await prisma.product.update({
       where: { id },
-      data: parsed.data,
+      data: { ...parsed.data, coverUrl: nextCoverUrl },
       include: { category: { select: { id: true, name: true, slug: true } } },
     });
 
     revalidatePath("/");
     revalidatePath(`/produk/${updated.slug}`);
-    return NextResponse.json({ product: updated });
+    return NextResponse.json({
+      product: {
+        ...updated,
+        coverUrl: toMediaUrl(
+          updated.coverUrl,
+          `/api/media/product/${updated.id}`,
+          updated.updatedAt.getTime()
+        ),
+      },
+    });
   } catch (error) {
     console.error("PATCH /api/admin/products/[id] error:", error);
     return NextResponse.json(

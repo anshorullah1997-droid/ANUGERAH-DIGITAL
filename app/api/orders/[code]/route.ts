@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { toMediaUrl } from "@/lib/media";
 
 export async function GET(
   request: NextRequest,
@@ -27,6 +28,7 @@ export async function GET(
                   fileType: true,
                   deliveryType: true,
                   coverUrl: true,
+                  updatedAt: true,
                   secretFileUrl: true,
                 },
               },
@@ -78,7 +80,11 @@ export async function GET(
         price: item.priceSnapshot,
         fileType: item.product.fileType,
         deliveryType: item.product.deliveryType,
-        coverUrl: item.product.coverUrl,
+        coverUrl: toMediaUrl(
+          item.product.coverUrl,
+          `/api/media/product/${item.product.id}`,
+          item.product.updatedAt.getTime()
+        ),
         // Link Google Drive / file rahasia HANYA dibuka jika lunas DAN email cocok
         accessUrl: isPaid && emailMatches ? item.product.secretFileUrl : null,
       })),

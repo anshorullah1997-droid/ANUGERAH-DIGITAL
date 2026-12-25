@@ -45,6 +45,20 @@ export async function PATCH(
             },
           },
         },
+        include: {
+          accessTokens: {
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: { token: true },
+          },
+          items: {
+            select: {
+              id: true,
+              titleSnapshot: true,
+              priceSnapshot: true,
+            },
+          },
+        },
       });
       return NextResponse.json({ order: updated });
     }
@@ -52,6 +66,20 @@ export async function PATCH(
     const updated = await prisma.order.update({
       where: { id },
       data: { paymentStatus: "cancelled" },
+      include: {
+        accessTokens: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { token: true },
+        },
+        items: {
+          select: {
+            id: true,
+            titleSnapshot: true,
+            priceSnapshot: true,
+          },
+        },
+      },
     });
     return NextResponse.json({ order: updated });
   } catch (error) {

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Lock } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { formatRupiah } from "@/lib/format";
+import { toMediaUrl } from "@/lib/media";
 import { Navbar } from "@/components/store/navbar";
 import { ProductDetailActions } from "@/components/store/product-detail-actions";
 
@@ -16,7 +17,7 @@ export default async function ProductDetailPage({
 }) {
   const { slug } = await params;
 
-  const product = await prisma.product.findFirst({
+  const productRaw = await prisma.product.findFirst({
     where: { slug, isActive: true },
     select: {
       id: true,
@@ -28,13 +29,23 @@ export default async function ProductDetailPage({
       discountPrice: true,
       fileType: true,
       coverUrl: true,
+      updatedAt: true,
       category: { select: { name: true } },
     },
   });
 
-  if (!product) {
+  if (!productRaw) {
     notFound();
   }
+
+  const product = {
+    ...productRaw,
+    coverUrl: toMediaUrl(
+      productRaw.coverUrl,
+      `/api/media/product/${productRaw.id}`,
+      productRaw.updatedAt.getTime()
+    ),
+  };
 
   const finalPrice = product.discountPrice ?? product.price;
   const hasDiscount =
@@ -59,11 +70,11 @@ export default async function ProductDetailPage({
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
           {/* Gambar Preview */}
           <div className="md:col-span-6">
-            <div className="neo-box overflow-hidden">
+            <div className="neo-box overflow-hidden bg-[#fffdf8] p-2 flex items-center justify-center">
               <img
                 src={product.coverUrl}
                 alt={product.title}
-                className="aspect-[4/3] w-full object-cover"
+                className="w-full h-auto max-h-[540px] object-contain rounded-[12px]"
               />
             </div>
           </div>

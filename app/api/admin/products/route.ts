@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { getAdminSession } from "@/lib/auth";
 import { adminProductSchema } from "@/lib/validators";
+import { toMediaUrl } from "@/lib/media";
 
 export async function GET() {
   const session = await getAdminSession();
@@ -10,13 +11,22 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const [products, categories] = await Promise.all([
+  const [productsRaw, categories] = await Promise.all([
     prisma.product.findMany({
       orderBy: { createdAt: "desc" },
       include: { category: { select: { id: true, name: true, slug: true } } },
     }),
     prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
   ]);
+
+  const products = productsRaw.map((p) => ({
+    ...p,
+    coverUrl: toMediaUrl(
+      p.coverUrl,
+      `/api/media/product/${p.id}`,
+      p.updatedAt.getTime()
+    ),
+  }));
 
   return NextResponse.json({ products, categories });
 }
@@ -48,13 +58,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const product = await prisma.product.create({
+    const created = await prisma.product.create({
       data: parsed.data,
       include: { category: { select: { id: true, name: true, slug: true } } },
     });
 
     revalidatePath("/");
-    return NextResponse.json({ product }, { status: 201 });
+    return NextResponse.json(
+      {
+        product: {
+          ...created,
+          coverUrl: toMediaUrl(
+            created.coverUrl,
+            `/api/media/product/${created.id}`,
+            created.updatedAt.getTime()
+          ),
+        },
+      },
+      { status: 201 }
+    );
   } catch (error) {
     console.error("POST /api/admin/products error:", error);
     return NextResponse.json(

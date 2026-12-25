@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { toMediaUrl } from "@/lib/media";
 
 export async function GET(
   _request: NextRequest,
@@ -48,7 +49,11 @@ export async function GET(
       id: item.product.id,
       title: item.titleSnapshot,
       fileType: item.product.fileType,
-      coverUrl: item.product.coverUrl,
+      coverUrl: toMediaUrl(
+        item.product.coverUrl,
+        `/api/media/product/${item.product.id}`,
+        item.product.updatedAt.getTime()
+      ),
       categoryName: item.product.category.name,
       secretFileUrl: item.product.secretFileUrl,
       modules: item.product.modules.map((m) => ({

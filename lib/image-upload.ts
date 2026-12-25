@@ -1,7 +1,7 @@
 export async function compressImageToDataUrl(
   file: File,
   maxWidth = 640,
-  quality = 0.72
+  quality = 0.7
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -11,8 +11,8 @@ export async function compressImageToDataUrl(
       img.onerror = () => reject(new Error("Format gambar tidak didukung"));
       img.onload = () => {
         const scale = Math.min(1, maxWidth / img.width);
-        const width = Math.round(img.width * scale);
-        const height = Math.round(img.height * scale);
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
 
         const canvas = document.createElement("canvas");
         canvas.width = width;
@@ -23,10 +23,17 @@ export async function compressImageToDataUrl(
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
+
         let dataUrl = canvas.toDataURL("image/webp", quality);
-        // Jika masih terlalu besar (> 80KB), turunkan kualitas sedikit lagi
-        if (dataUrl.length > 80000) {
-          dataUrl = canvas.toDataURL("image/webp", 0.55);
+        // Beberapa browser lama/Safari jatuh balik ke PNG besar jika webp tak didukung
+        if (!dataUrl.startsWith("data:image/webp")) {
+          dataUrl = canvas.toDataURL("image/jpeg", quality);
+        }
+        if (dataUrl.length > 75000) {
+          const fmt = dataUrl.startsWith("data:image/webp")
+            ? "image/webp"
+            : "image/jpeg";
+          dataUrl = canvas.toDataURL(fmt, 0.55);
         }
         resolve(dataUrl);
       };

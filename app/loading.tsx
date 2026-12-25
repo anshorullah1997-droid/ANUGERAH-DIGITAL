@@ -9,6 +9,10 @@ export default function Loading() {
           <img
             src="/logo.png"
             alt="Anugerah Digital"
+            width={56}
+            height={56}
+            decoding="sync"
+            loading="eager"
             className="h-14 w-14 rounded-full object-contain"
           />
         </div>

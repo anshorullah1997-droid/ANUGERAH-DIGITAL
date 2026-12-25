@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { toMediaUrl } from "@/lib/media";
 
 export async function GET(
   _request: NextRequest,
@@ -8,7 +9,7 @@ export async function GET(
   try {
     const { slug } = await params;
 
-    const product = await prisma.product.findFirst({
+    const productRaw = await prisma.product.findFirst({
       where: { slug, isActive: true },
       select: {
         id: true,
@@ -21,6 +22,7 @@ export async function GET(
         fileType: true,
         coverUrl: true,
         deliveryType: true,
+        updatedAt: true,
         category: {
           select: { id: true, name: true, slug: true },
         },
@@ -28,12 +30,22 @@ export async function GET(
       },
     });
 
-    if (!product) {
+    if (!productRaw) {
       return NextResponse.json(
         { error: "Produk tidak ditemukan" },
         { status: 404 }
       );
     }
+
+    const { updatedAt, ...rest } = productRaw;
+    const product = {
+      ...rest,
+      coverUrl: toMediaUrl(
+        rest.coverUrl,
+        `/api/media/product/${rest.id}`,
+        updatedAt.getTime()
+      ),
+    };
 
     return NextResponse.json({ product });
   } catch (error) {

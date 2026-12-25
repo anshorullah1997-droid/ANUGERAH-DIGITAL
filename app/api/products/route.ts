@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { toMediaUrl } from "@/lib/media";
 
 export async function GET(request: NextRequest) {
   try {
@@ -7,7 +8,7 @@ export async function GET(request: NextRequest) {
     const q = searchParams.get("q")?.trim() || "";
     const categorySlug = searchParams.get("category")?.trim() || "";
 
-    const [categories, products] = await Promise.all([
+    const [categories, productsRaw] = await Promise.all([
       prisma.category.findMany({
         orderBy: { sortOrder: "asc" },
         select: { id: true, name: true, slug: true },
@@ -39,6 +40,7 @@ export async function GET(request: NextRequest) {
           fileType: true,
           coverUrl: true,
           deliveryType: true,
+          updatedAt: true,
           category: {
             select: { id: true, name: true, slug: true },
           },
@@ -46,6 +48,15 @@ export async function GET(request: NextRequest) {
         },
       }),
     ]);
+
+    const products = productsRaw.map(({ updatedAt, ...p }) => ({
+      ...p,
+      coverUrl: toMediaUrl(
+        p.coverUrl,
+        `/api/media/product/${p.id}`,
+        updatedAt.getTime()
+      ),
+    }));
 
     return NextResponse.json({ categories, products });
   } catch (error) {

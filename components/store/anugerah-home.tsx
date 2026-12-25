@@ -343,7 +343,7 @@ export function AnugrahHome({
               </Link>
             </motion.div>
 
-            {/* 5-Column Collage (tampil rapi di HP, Tablet, dan PC tanpa menghilangkan item) */}
+            {/* 5-Column Collage (tampil utuh tanpa terpotong di HP, Tablet, dan PC) */}
             <div className="collage">
               {heroCards.map((card, i) => {
                 const tones = [
@@ -353,26 +353,19 @@ export function AnugrahHome({
                   "var(--tomat)",
                   "var(--ungu)",
                 ];
-                const isCap = i === 1 || i === 3;
                 return (
                   <figure
                     key={i}
-                    className={`look ${i !== 2 ? "look--plate" : ""}`}
+                    className="look"
                     style={{ "--t": tones[i % tones.length] } as React.CSSProperties}
                   >
-                    <img
-                      src={card.imageUrl}
-                      alt={card.label}
-                      className="aspect-[4/4] sm:aspect-[3/4] w-full object-cover"
-                    />
-                    {isCap ? (
-                      <figcaption className="look__cap">
-                        {card.label}
-                        {card.sub && <small>{card.sub}</small>}
-                      </figcaption>
-                    ) : (
-                      <figcaption className="look__chip">{card.label}</figcaption>
-                    )}
+                    <div className="look__frame">
+                      <img src={card.imageUrl} alt={card.label} />
+                    </div>
+                    <figcaption className="look__cap">
+                      {card.label}
+                      {card.sub && <small>{card.sub}</small>}
+                    </figcaption>
                   </figure>
                 );
               })}
@@ -413,17 +406,19 @@ export function AnugrahHome({
         {/* TENTANG */}
         <section id="tentang" className="py-16 sm:py-24">
           <div className="wrap grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
-            <figure className="lg:col-span-4 relative overflow-hidden rounded-[var(--r)] bg-[var(--soft)] aspect-[4/5]">
-              <img
-                src={
-                  setting?.aboutImageUrl ||
-                  "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=75"
-                }
-                alt={setting?.brandName || "Tim Anugerah Digital"}
-                className="h-full w-full object-cover"
-                loading="lazy"
-              />
-              <figcaption className="absolute bottom-3 left-3 rounded-[14px] bg-[var(--surface)] px-3.5 py-2 text-sm font-bold shadow">
+            <figure className="lg:col-span-4 overflow-hidden rounded-[var(--r)] bg-[var(--soft)] p-2.5 flex flex-col gap-2">
+              <div className="flex items-center justify-center overflow-hidden rounded-[calc(var(--r)-6px)] bg-[#fffdf8]">
+                <img
+                  src={
+                    setting?.aboutImageUrl ||
+                    "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=75"
+                  }
+                  alt={setting?.brandName || "Tim Anugerah Digital"}
+                  className="w-full h-auto max-h-[420px] object-contain"
+                  loading="lazy"
+                />
+              </div>
+              <figcaption className="rounded-[12px] bg-[var(--surface)] px-3.5 py-2 text-sm font-bold shadow-sm">
                 {setting?.brandName || "Anugerah Digital"}
                 <span className="block text-xs font-normal text-[var(--muted)]">
                   Studio Produk Digital Kreatif
@@ -551,11 +546,11 @@ export function AnugrahHome({
                         ))}
                       </ul>
                     </div>
-                    <div className="relative h-44 sm:h-auto sm:min-h-[220px] overflow-hidden rounded-[16px]">
+                    <div className="flex items-center justify-center overflow-hidden rounded-[16px] bg-[#fffdf8] p-2">
                       <img
                         src={f.imageUrl}
                         alt={f.title}
-                        className="h-full w-full object-cover"
+                        className="w-full h-auto max-h-[260px] sm:max-h-[320px] object-contain rounded-[10px]"
                         loading="lazy"
                       />
                     </div>
@@ -733,28 +728,32 @@ export function AnugrahHome({
                         >
                           <Link
                             href={`/produk/${p.slug}`}
-                            className="relative block aspect-[4/3] p-2 bg-[var(--t)]"
+                            className="block p-2.5 bg-[var(--t)]"
                           >
-                            <img
-                              src={p.coverUrl}
-                              alt={p.title}
-                              className="h-full w-full rounded-[calc(var(--r)-6px)] object-cover"
-                              loading="lazy"
-                            />
-                            <span className="absolute left-4 top-4 rounded-full bg-[#fffdf8] px-3 py-1 text-xs font-bold text-[#1c1a14] shadow">
-                              {p.fileType}
-                            </span>
-                            {hasDiscount && (
-                              <span className="absolute right-4 top-4 rounded-full bg-[var(--tomat)] px-2.5 py-1 text-xs font-bold text-white shadow">
-                                Promo
-                              </span>
-                            )}
+                            <div className="flex items-center justify-center overflow-hidden rounded-[calc(var(--r)-6px)] bg-[#fffdf8]">
+                              <img
+                                src={p.coverUrl}
+                                alt={p.title}
+                                className="w-full h-auto max-h-[280px] object-contain"
+                                loading="lazy"
+                              />
+                            </div>
                           </Link>
 
                           <div className="flex flex-1 flex-col p-4">
-                            <p className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
-                              {p.category.name}
-                            </p>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+                                {p.category.name}
+                              </p>
+                              <span className="rounded-full bg-[var(--soft)] px-2.5 py-0.5 text-[11px] font-bold">
+                                {p.fileType}
+                              </span>
+                              {hasDiscount && (
+                                <span className="rounded-full bg-[var(--tomat)] px-2 py-0.5 text-[11px] font-bold text-white">
+                                  Promo
+                                </span>
+                              )}
+                            </div>
                             <Link href={`/produk/${p.slug}`} className="mt-1">
                               <h3 className="text-lg font-bold leading-snug hover:underline">
                                 {p.title}
