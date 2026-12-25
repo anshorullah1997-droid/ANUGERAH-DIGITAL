@@ -404,9 +404,9 @@ export function AnugrahHome({
         </section>
 
         {/* TENTANG */}
-        <section id="tentang" className="py-16 sm:py-24">
-          <div className="wrap grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
-            <figure className="lg:col-span-4 overflow-hidden rounded-[var(--r)] bg-[var(--soft)] p-2.5 flex flex-col gap-2">
+        <section id="tentang" className="py-10 sm:py-16">
+          <div className="wrap grid grid-cols-1 gap-6 lg:gap-10 lg:grid-cols-12 items-start">
+            <figure className="lg:col-span-4 mx-auto w-full max-w-[240px] sm:max-w-[280px] lg:max-w-none overflow-hidden rounded-[var(--r)] bg-[var(--soft)] p-2 flex flex-col gap-2">
               <div className="flex items-center justify-center overflow-hidden rounded-[calc(var(--r)-6px)] bg-[#fffdf8]">
                 <img
                   src={
@@ -414,75 +414,74 @@ export function AnugrahHome({
                     "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=75"
                   }
                   alt={setting?.brandName || "Tim Anugerah Digital"}
-                  className="w-full h-auto max-h-[420px] object-contain"
+                  className="w-full h-auto max-h-[240px] sm:max-h-[280px] object-contain"
                   loading="lazy"
                 />
               </div>
-              <figcaption className="rounded-[12px] bg-[var(--surface)] px-3.5 py-2 text-sm font-bold shadow-sm">
+              <figcaption className="rounded-[12px] bg-[var(--surface)] px-3 py-1.5 text-center lg:text-left text-xs sm:text-sm font-bold shadow-sm">
                 {setting?.brandName || "Anugerah Digital"}
-                <span className="block text-xs font-normal text-[var(--muted)]">
+                <span className="block text-[11px] font-normal text-[var(--muted)]">
                   Studio Produk Digital Kreatif
                 </span>
               </figcaption>
             </figure>
 
-            <div className="lg:col-span-8 space-y-6">
+            <div className="lg:col-span-8 space-y-4">
               <span
                 className="tag"
                 style={{ "--t": "var(--daun)" } as React.CSSProperties}
               >
                 {setting?.aboutTag || "Tentang Anugerah Digital"}
               </span>
-              <p
-                className="text-2xl sm:text-4xl font-bold leading-tight tracking-tight"
-                style={{ fontFamily: "var(--display)" }}
-              >
-                {setting?.aboutText ||
-                  "Kami merancang aset digital yang langsung bisa dipakai kerja dan jualan—dari template desain, spreadsheet keuangan, hingga panduan praktis tanpa basa-basi. Semua tersusun rapi di satu toko, bukan tercecer di banyak link."}
-              </p>
+              <div className="rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-6">
+                <p className="text-[14px] sm:text-[15.5px] leading-relaxed text-[var(--ink)] whitespace-pre-line">
+                  {setting?.aboutText ||
+                    "Kami merancang aset digital yang langsung bisa dipakai kerja dan jualan—dari template desain, spreadsheet keuangan, hingga panduan praktis tanpa basa-basi. Semua tersusun rapi di satu toko, bukan tercecer di banyak link."}
+                </p>
+              </div>
 
-              <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                <li className="tone-2 rounded-[var(--r)] bg-[var(--t)] p-5 text-[#1c1a14]">
+              <ul className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 pt-1">
+                <li className="tone-2 rounded-[16px] bg-[var(--t)] p-3.5 sm:p-4 text-[#1c1a14]">
                   <b
-                    className="block text-4xl font-bold tracking-tight"
+                    className="block text-2xl sm:text-3xl font-bold tracking-tight"
                     style={{ fontFamily: "var(--display)" }}
                   >
                     {products.length}+
                   </b>
-                  <span className="mt-1 block text-sm font-medium">
+                  <span className="mt-0.5 block text-xs sm:text-sm font-medium">
                     produk digital siap pakai
                   </span>
                 </li>
-                <li className="tone-4 rounded-[var(--r)] bg-[var(--t)] p-5 text-[#1c1a14]">
+                <li className="tone-4 rounded-[16px] bg-[var(--t)] p-3.5 sm:p-4 text-[#1c1a14]">
                   <b
-                    className="block text-4xl font-bold tracking-tight"
+                    className="block text-2xl sm:text-3xl font-bold tracking-tight"
                     style={{ fontFamily: "var(--display)" }}
                   >
                     {categories.length}
                   </b>
-                  <span className="mt-1 block text-sm font-medium">
+                  <span className="mt-0.5 block text-xs sm:text-sm font-medium">
                     kategori utama terkurasi
                   </span>
                 </li>
-                <li className="tone-3 rounded-[var(--r)] bg-[var(--t)] p-5 text-[#1c1a14]">
+                <li className="tone-3 rounded-[16px] bg-[var(--t)] p-3.5 sm:p-4 text-[#1c1a14]">
                   <b
-                    className="block text-4xl font-bold tracking-tight"
+                    className="block text-2xl sm:text-3xl font-bold tracking-tight"
                     style={{ fontFamily: "var(--display)" }}
                   >
                     100%
                   </b>
-                  <span className="mt-1 block text-sm font-medium">
+                  <span className="mt-0.5 block text-xs sm:text-sm font-medium">
                     akses via Google Drive aman
                   </span>
                 </li>
-                <li className="tone-6 rounded-[var(--r)] bg-[var(--t)] p-5 text-[#1c1a14]">
+                <li className="tone-6 rounded-[16px] bg-[var(--t)] p-3.5 sm:p-4 text-[#1c1a14]">
                   <b
-                    className="block text-4xl font-bold tracking-tight"
+                    className="block text-2xl sm:text-3xl font-bold tracking-tight"
                     style={{ fontFamily: "var(--display)" }}
                   >
                     1×
                   </b>
-                  <span className="mt-1 block text-sm font-medium">
+                  <span className="mt-0.5 block text-xs sm:text-sm font-medium">
                     bayar, akses selamanya
                   </span>
                 </li>
