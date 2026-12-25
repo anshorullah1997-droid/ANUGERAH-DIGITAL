@@ -94,6 +94,7 @@ model SiteSetting {
   heroTitle       String   @default("Produk digital untuk kreator & bisnis, siap pakai.")
   heroSubtitle    String   @default("Kumpulan e-book, template Canva, Google Sheets, dan workshop siap pakai. Bayar sekali, akses Google Drive terbuka.")
   heroImagesJson  String   @default("")
+  folderCardsJson String   @default("")
   aboutTag        String   @default("Tentang Anugerah Digital")
   aboutText       String   @default("Kami merancang aset digital yang langsung bisa dipakai kerja dan jualan—dari template desain, spreadsheet keuangan, hingga panduan praktis tanpa basa-basi. Semua tersusun rapi di satu toko, bukan tercecer di banyak link.")
   aboutImageUrl   String   @default("https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=800&q=75")

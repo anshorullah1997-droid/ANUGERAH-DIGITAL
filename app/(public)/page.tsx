@@ -41,6 +41,7 @@ export default async function HomePage() {
               heroTitle: setting.heroTitle,
               heroSubtitle: setting.heroSubtitle,
               heroImagesJson: setting.heroImagesJson,
+              folderCardsJson: setting.folderCardsJson,
               aboutTag: setting.aboutTag,
               aboutText: setting.aboutText,
               aboutImageUrl: setting.aboutImageUrl,

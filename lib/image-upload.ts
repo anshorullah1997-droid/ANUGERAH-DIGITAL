@@ -1,7 +1,7 @@
 export async function compressImageToDataUrl(
   file: File,
-  maxWidth = 900,
-  quality = 0.8
+  maxWidth = 640,
+  quality = 0.72
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -23,7 +23,11 @@ export async function compressImageToDataUrl(
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL("image/webp", quality);
+        let dataUrl = canvas.toDataURL("image/webp", quality);
+        // Jika masih terlalu besar (> 80KB), turunkan kualitas sedikit lagi
+        if (dataUrl.length > 80000) {
+          dataUrl = canvas.toDataURL("image/webp", 0.55);
+        }
         resolve(dataUrl);
       };
       img.src = reader.result as string;

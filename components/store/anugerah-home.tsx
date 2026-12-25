@@ -96,6 +96,7 @@ export function AnugrahHome({
     heroTitle: string;
     heroSubtitle: string;
     heroImagesJson: string;
+    folderCardsJson: string;
     aboutTag: string;
     aboutText: string;
     aboutImageUrl: string;
@@ -233,6 +234,62 @@ export function AnugrahHome({
     }
     return defaults;
   }, [setting?.heroImagesJson]);
+
+  const folderCards = useMemo(() => {
+    const defaults = [
+      {
+        tone: "tone-2",
+        i: 0,
+        title: "E-Book & Panduan",
+        lead: "Panduan taktis yang bisa langsung dipraktikkan hari ini, bukan teori panjang.",
+        imageUrl:
+          "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=75",
+        items: [
+          ["Format", "PDF Interaktif", "Siap baca"],
+          ["Perangkat", "HP & Laptop", "Responsif"],
+        ],
+      },
+      {
+        tone: "tone-1",
+        i: 1,
+        title: "Template Canva",
+        lead: "Tinggal duplikasi link, ganti teks & warna brand, langsung siap posting.",
+        imageUrl:
+          "https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=800&q=75",
+        items: [
+          ["Akun", "Canva Free / Pro", "100% edit"],
+          ["Pengiriman", "Link Duplikasi", "Instan"],
+        ],
+      },
+      {
+        tone: "tone-3",
+        i: 2,
+        title: "Spreadsheet & Notion",
+        lead: "Sistem pencatatan keuangan, stok, dan konten dengan rumus otomatis.",
+        imageUrl:
+          "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=75",
+        items: [
+          ["Platform", "Google Sheets", "Otomatis"],
+          ["Tutorial", "Video Singkat", "Termasuk"],
+        ],
+      },
+    ];
+    if (!setting?.folderCardsJson) return defaults;
+    try {
+      const parsed = JSON.parse(setting.folderCardsJson);
+      if (Array.isArray(parsed) && parsed.length === 3) {
+        return defaults.map((d, idx) => ({
+          ...d,
+          title: parsed[idx]?.title || d.title,
+          lead: parsed[idx]?.lead || d.lead,
+          imageUrl: parsed[idx]?.imageUrl || d.imageUrl,
+        }));
+      }
+    } catch {
+      // gunakan default
+    }
+    return defaults;
+  }, [setting?.folderCardsJson]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -459,43 +516,9 @@ export function AnugrahHome({
             </div>
 
             <div className="space-y-8">
-              {[
-                {
-                  tone: "tone-2",
-                  i: 0,
-                  title: "E-Book & Panduan",
-                  lead: "Panduan taktis yang bisa langsung dipraktikkan hari ini, bukan teori panjang.",
-                  img: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=75",
-                  items: [
-                    ["Format", "PDF Interaktif", "Siap baca"],
-                    ["Perangkat", "HP & Laptop", "Responsif"],
-                  ],
-                },
-                {
-                  tone: "tone-1",
-                  i: 1,
-                  title: "Template Canva",
-                  lead: "Tinggal duplikasi link, ganti teks & warna brand, langsung siap posting.",
-                  img: "https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=800&q=75",
-                  items: [
-                    ["Akun", "Canva Free / Pro", "100% edit"],
-                    ["Pengiriman", "Link Duplikasi", "Instan"],
-                  ],
-                },
-                {
-                  tone: "tone-3",
-                  i: 2,
-                  title: "Spreadsheet & Notion",
-                  lead: "Sistem pencatatan keuangan, stok, dan konten dengan rumus otomatis.",
-                  img: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=75",
-                  items: [
-                    ["Platform", "Google Sheets", "Otomatis"],
-                    ["Tutorial", "Video Singkat", "Termasuk"],
-                  ],
-                },
-              ].map((f) => (
+              {folderCards.map((f) => (
                 <article
-                  key={f.title}
+                  key={f.i}
                   className={`folder ${f.tone}`}
                   style={{ "--i": f.i } as React.CSSProperties}
                 >
@@ -530,7 +553,7 @@ export function AnugrahHome({
                     </div>
                     <div className="relative h-44 sm:h-auto sm:min-h-[220px] overflow-hidden rounded-[16px]">
                       <img
-                        src={f.img}
+                        src={f.imageUrl}
                         alt={f.title}
                         className="h-full w-full object-cover"
                         loading="lazy"

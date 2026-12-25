@@ -78,6 +78,7 @@ interface SiteSetting {
   heroTitle: string;
   heroSubtitle: string;
   heroImagesJson: string;
+  folderCardsJson: string;
   aboutTag: string;
   aboutText: string;
   aboutImageUrl: string;
@@ -89,6 +90,33 @@ interface SiteSetting {
   whatsappAdmin: string;
   contactEmail: string;
 }
+
+interface FolderCardSetting {
+  title: string;
+  lead: string;
+  imageUrl: string;
+}
+
+const DEFAULT_FOLDER_CARDS: FolderCardSetting[] = [
+  {
+    title: "E-Book & Panduan",
+    lead: "Panduan taktis yang bisa langsung dipraktikkan hari ini, bukan teori panjang.",
+    imageUrl:
+      "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&w=800&q=75",
+  },
+  {
+    title: "Template Canva",
+    lead: "Tinggal duplikasi link, ganti teks & warna brand, langsung siap posting.",
+    imageUrl:
+      "https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=800&q=75",
+  },
+  {
+    title: "Spreadsheet & Notion",
+    lead: "Sistem pencatatan keuangan, stok, dan konten dengan rumus otomatis.",
+    imageUrl:
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=75",
+  },
+];
 
 interface HeroCardSetting {
   label: string;
@@ -161,6 +189,7 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
     heroTitle: "Produk digital untuk kreator & bisnis, siap pakai.",
     heroSubtitle: "",
     heroImagesJson: "",
+    folderCardsJson: "",
     aboutTag: "Tentang Anugerah Digital",
     aboutText: "",
     aboutImageUrl: "",
@@ -173,6 +202,9 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
     contactEmail: "",
   });
   const [heroCards, setHeroCards] = useState<HeroCardSetting[]>(DEFAULT_HERO_CARDS);
+  const [folderCards, setFolderCards] = useState<FolderCardSetting[]>(DEFAULT_FOLDER_CARDS);
+  const [settingSubTab, setSettingSubTab] = useState<"hero" | "folders" | "about" | "payment">("hero");
+  const [savingSettings, setSavingSettings] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Product Add/Edit State
@@ -238,6 +270,16 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
             const parsed = JSON.parse(setJson.setting.heroImagesJson);
             if (Array.isArray(parsed) && parsed.length === 5) {
               setHeroCards(parsed);
+            }
+          } catch {
+            // abaikan
+          }
+        }
+        if (setJson.setting.folderCardsJson) {
+          try {
+            const parsedFolders = JSON.parse(setJson.setting.folderCardsJson);
+            if (Array.isArray(parsedFolders) && parsedFolders.length === 3) {
+              setFolderCards(parsedFolders);
             }
           } catch {
             // abaikan
@@ -417,21 +459,30 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch("/api/admin/settings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...settings,
-        heroImagesJson: JSON.stringify(heroCards),
-      }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      showToast(json.error || "Gagal menyimpan pengaturan", "error");
-      return;
+    if (savingSettings) return;
+    setSavingSettings(true);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...settings,
+          heroImagesJson: JSON.stringify(heroCards),
+          folderCardsJson: JSON.stringify(folderCards),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast(json.error || "Gagal menyimpan pengaturan", "error");
+        return;
+      }
+      showToast("Semua pengaturan berhasil disimpan ke Supabase!");
+      loadAll();
+    } catch {
+      showToast("Koneksi gagal saat menyimpan pengaturan", "error");
+    } finally {
+      setSavingSettings(false);
     }
-    showToast("Pengaturan toko & tampilan berhasil disimpan!");
-    loadAll();
   };
 
   const handleUploadImage = async (
@@ -1354,12 +1405,43 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                   Pengaturan Toko, Teks Website &amp; Gambar
                 </h2>
                 <p className="text-xs text-[var(--ink-muted)]">
-                  Semua perubahan di sini langsung mengubah teks, gambar, dan info rekening di halaman depan toko.
+                  Pilih kategori pengaturan di bawah ini, ubah sesuai keinginanmu, lalu klik Simpan di bagian bawah.
                 </p>
               </div>
 
+              {/* Sub-Kategori Pengaturan */}
+              <div className="flex flex-wrap gap-2 border-b border-[var(--border)] pb-4">
+                {[
+                  ["hero", "1. Identitas & Hero"],
+                  ["folders", "2. Kartu Kategori (Folder)"],
+                  ["about", "3. Tentang & Sistem"],
+                  ["payment", "4. Pembayaran & Kontak"],
+                ].map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() =>
+                      setSettingSubTab(
+                        key as "hero" | "folders" | "about" | "payment"
+                      )
+                    }
+                    className={`neo-btn px-3 py-1.5 text-xs font-bold ${
+                      settingSubTab === key
+                        ? "bg-[var(--daun)] text-[#111111]"
+                        : "bg-[var(--surface-2)]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
               {/* Bagian 1: Identitas & Hero */}
-              <div className="space-y-4 border-t border-[var(--border)] pt-4">
+              <div
+                className={`space-y-4 ${
+                  settingSubTab === "hero" ? "block" : "hidden"
+                }`}
+              >
                 <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                   1. Identitas &amp; Bagian Atas (Hero)
                 </h3>
@@ -1478,8 +1560,82 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                 </div>
               </div>
 
-              {/* Bagian 2: Tentang Kami & Sistem */}
-              <div className="space-y-4 border-t border-[var(--border)] pt-4">
+              {/* Bagian 2: Kartu Kategori (Sticky Folders) */}
+              <div
+                className={`space-y-4 ${
+                  settingSubTab === "folders" ? "block" : "hidden"
+                }`}
+              >
+                <p className="text-xs text-[var(--ink-muted)]">
+                  Ini adalah 3 kartu folder bertumpuk di bagian &ldquo;Empat rak utama di toko kami&rdquo;. Kamu bisa ubah judul, teks, dan gambarnya di sini.
+                </p>
+                <div className="space-y-4">
+                  {folderCards.map((fc, i) => (
+                    <div key={i} className="neo-box-sm p-4 space-y-3">
+                      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                        <img
+                          src={fc.imageUrl}
+                          alt={fc.title}
+                          className="h-16 w-24 rounded-[10px] object-cover border border-[var(--border)] shrink-0"
+                        />
+                        <div className="flex-1 w-full space-y-2">
+                          <input
+                            value={fc.title}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setFolderCards((prev) =>
+                                prev.map((c, idx) =>
+                                  idx === i ? { ...c, title: val } : c
+                                )
+                              );
+                            }}
+                            placeholder="Judul Folder"
+                            className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold"
+                          />
+                          <input
+                            value={fc.lead}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setFolderCards((prev) =>
+                                prev.map((c, idx) =>
+                                  idx === i ? { ...c, lead: val } : c
+                                )
+                              );
+                            }}
+                            placeholder="Kalimat singkat isi folder"
+                            className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs"
+                          />
+                        </div>
+                      </div>
+                      <label className="neo-btn inline-flex cursor-pointer items-center gap-1.5 bg-[var(--langit)] px-3 py-1.5 text-xs font-bold text-[#111111]">
+                        <Upload className="h-3.5 w-3.5" />
+                        Ganti Gambar Folder #{i + 1}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) =>
+                            handleUploadImage(e.target.files?.[0], (url) =>
+                              setFolderCards((prev) =>
+                                prev.map((c, idx) =>
+                                  idx === i ? { ...c, imageUrl: url } : c
+                                )
+                              )
+                            )
+                          }
+                        />
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Bagian 3: Tentang Kami & Sistem */}
+              <div
+                className={`space-y-4 ${
+                  settingSubTab === "about" ? "block" : "hidden"
+                }`}
+              >
                 <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                   2. Bagian Tentang Kami &amp; Sistem Akses
                 </h3>
@@ -1572,8 +1728,12 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
                 </div>
               </div>
 
-              {/* Bagian 3: Pembayaran & Kontak */}
-              <div className="space-y-4 border-t border-[var(--border)] pt-4">
+              {/* Bagian 4: Pembayaran & Kontak */}
+              <div
+                className={`space-y-4 ${
+                  settingSubTab === "payment" ? "block" : "hidden"
+                }`}
+              >
                 <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                   3. Pembayaran &amp; Kontak
                 </h3>
@@ -1633,9 +1793,12 @@ export function AdminDashboardClient({ adminEmail }: { adminEmail: string }) {
 
               <button
                 type="submit"
-                className="neo-btn bg-[var(--kuning)] px-6 py-3 text-sm font-bold text-[#111111]"
+                disabled={savingSettings}
+                className="neo-btn bg-[var(--kuning)] px-6 py-3 text-sm font-bold text-[#111111] disabled:opacity-60"
               >
-                Simpan Semua Pengaturan
+                {savingSettings
+                  ? "Menyimpan ke Supabase..."
+                  : "Simpan Semua Pengaturan"}
               </button>
             </form>
           </section>

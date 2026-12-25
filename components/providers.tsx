@@ -116,11 +116,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
           {toasts.map((t) => (
             <div
               key={t.id}
-              className={`pointer-events-auto neo-box-sm px-4 py-3 text-sm font-bold flex items-center justify-between ${
-                t.type === "error"
-                  ? "bg-[var(--danger)] text-white"
-                  : "bg-[var(--accent-2)] text-[#111111]"
-              }`}
+              style={{
+                backgroundColor: t.type === "error" ? "#dc2626" : "#ffcb3d",
+                color: t.type === "error" ? "#ffffff" : "#1c1a14",
+                border: "2px solid #1c1a14",
+                boxShadow: "0 3px 0 #1c1a14",
+              }}
+              className="pointer-events-auto rounded-[14px] px-4 py-3 text-sm font-bold flex items-center justify-between"
             >
               <span>{t.message}</span>
             </div>
