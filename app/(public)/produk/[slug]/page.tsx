@@ -7,7 +7,7 @@ import { formatRupiah } from "@/lib/format";
 import { Navbar } from "@/components/store/navbar";
 import { ProductDetailActions } from "@/components/store/product-detail-actions";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function ProductDetailPage({
   params,

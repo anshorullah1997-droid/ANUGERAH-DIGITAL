@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { getAdminSession } from "@/lib/auth";
 import { siteSettingSchema } from "@/lib/validators";
@@ -40,6 +41,7 @@ export async function PATCH(request: NextRequest) {
       create: { id: "default", ...parsed.data },
     });
 
+    revalidatePath("/");
     return NextResponse.json({ setting });
   } catch (error) {
     console.error("PATCH /api/admin/settings error:", error);

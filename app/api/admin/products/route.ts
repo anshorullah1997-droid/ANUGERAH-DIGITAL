@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { getAdminSession } from "@/lib/auth";
 import { adminProductSchema } from "@/lib/validators";
@@ -52,6 +53,7 @@ export async function POST(request: NextRequest) {
       include: { category: { select: { id: true, name: true, slug: true } } },
     });
 
+    revalidatePath("/");
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
     console.error("POST /api/admin/products error:", error);

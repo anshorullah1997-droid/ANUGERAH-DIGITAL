@@ -2,7 +2,7 @@ import React from "react";
 import { prisma } from "@/lib/db";
 import { AnugrahHome } from "@/components/store/anugerah-home";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function HomePage() {
   const [categories, products, setting] = await Promise.all([

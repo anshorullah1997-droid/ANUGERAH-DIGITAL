@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { getAdminSession } from "@/lib/auth";
 import { adminProductSchema } from "@/lib/validators";
@@ -21,6 +22,7 @@ export async function PATCH(
         where: { id },
         data: { isActive: body.isActive },
       });
+      revalidatePath("/");
       return NextResponse.json({ product: updated });
     }
 
@@ -38,6 +40,8 @@ export async function PATCH(
       include: { category: { select: { id: true, name: true, slug: true } } },
     });
 
+    revalidatePath("/");
+    revalidatePath(`/produk/${updated.slug}`);
     return NextResponse.json({ product: updated });
   } catch (error) {
     console.error("PATCH /api/admin/products/[id] error:", error);
@@ -74,6 +78,7 @@ export async function DELETE(
     }
 
     await prisma.product.delete({ where: { id } });
+    revalidatePath("/");
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("DELETE /api/admin/products/[id] error:", error);

@@ -17,6 +17,10 @@ export const metadata: Metadata = {
   title: "Anugerah Digital — Katalog Produk Digital Siap Pakai",
   description:
     "Anugerah Digital: toko produk digital praktis berupa e-book, template Canva, Google Sheets, dan rekaman workshop. Bayar sekali, akses Google Drive terbuka otomatis.",
+  icons: {
+    icon: "/icon.png",
+    apple: "/apple-icon.png",
+  },
 };
 
 export default function RootLayout({
